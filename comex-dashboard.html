@@ -590,6 +590,7 @@
       <button type="button" class="nav-tab" data-view="dashboard">Dashboard</button>
       <button type="button" class="nav-tab" data-view="historico">Histórico</button>
       <button type="button" class="nav-tab" data-view="mexico">México</button>
+      <button type="button" class="nav-tab" data-view="dados">Dados</button>
       <button type="button" class="nav-tab" data-view="tutorial">Tutorial</button>
     </nav>
   </header>
@@ -905,6 +906,45 @@
           </div>
 
           <div id="historyPager" class="history-pager hidden"></div>
+      </section>
+    </div>
+
+    <div id="viewDados" class="view hidden">
+      <section class="card">
+        <div class="card-head" style="margin-bottom:16px;">
+          <div>
+            <h2>Dados</h2>
+            <p class="sync-help" style="margin:4px 0 0;">Traga para este endereço tudo o que já existe: os lotes publicados e os seus registros de outro computador ou endereço.</p>
+          </div>
+        </div>
+
+        <h3 style="margin:0 0 6px;font-size:15px;">1. Lote completo (tudo que já foi publicado)</h3>
+        <p class="sync-help">Importa de uma vez todos os lotes do site: aberturas, faturamentos e lançamentos de CE, do mais antigo para o mais novo. Quem já estiver lançado só é atualizado, nada duplica.</p>
+        <div class="form-actions">
+          <button id="dadosLotesBtn" type="button" class="btn btn-primary">Importar todos os lotes</button>
+        </div>
+        <p id="dadosLotesStatus" class="sync-help" style="margin-top:8px;"></p>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:22px 0;" />
+
+        <h3 style="margin:0 0 6px;font-size:15px;">2. Levar meus dados de outro endereço</h3>
+        <p class="sync-help">No endereço onde estão os seus registros (por exemplo o do github.io), abra esta aba e clique em <strong>Exportar tudo</strong>. Depois, aqui, escolha o arquivo ou cole o conteúdo e confirme. Registros, base do México, exclusões e lotes já importados vêm juntos, e o que já existe aqui é mesclado, não apagado.</p>
+        <div class="form-actions">
+          <button id="dadosExportBtn" type="button" class="btn btn-secondary">Exportar tudo (arquivo)</button>
+          <button id="dadosCopyBtn" type="button" class="btn btn-text">Copiar tudo</button>
+        </div>
+        <div class="field" style="margin-top:16px;">
+          <label for="dadosArquivo">Arquivo de backup</label>
+          <input id="dadosArquivo" type="file" accept=".json,application/json,text/plain" />
+        </div>
+        <div class="field">
+          <label for="dadosTexto">Ou cole o conteúdo aqui</label>
+          <textarea id="dadosTexto" rows="5" placeholder='{"formato":"comex-backup-v1", ...}'></textarea>
+        </div>
+        <div class="form-actions">
+          <button id="dadosPreviewBtn" type="button" class="btn btn-primary">Conferir prévia</button>
+        </div>
+        <div id="dadosPreview" class="mx-preview hidden"></div>
       </section>
     </div>
 
@@ -1348,7 +1388,7 @@
   var MEXICO_STORAGE_KEY = 'comex_dashboard_mexico_v1';
   var MEXICO_TAB_STORAGE_KEY = 'comex_dashboard_mexico_tab_v1';
   var VIEW_STORAGE_KEY = 'comex_dashboard_view_v1';
-  var VIEWS = ['dashboard', 'historico', 'mexico', 'tutorial'];
+  var VIEWS = ['dashboard', 'historico', 'mexico', 'dados', 'tutorial'];
   var LOTES_STORAGE_KEY = 'comex_dashboard_lotes_v1';
   var CADEIA_STORAGE_KEY = 'comex_dashboard_cadeia_v1';
 
@@ -4660,6 +4700,179 @@
         btn.disabled = false;
         btn.textContent = 'Carregar';
       });
+  });
+
+
+  // ---------------------------------------------------------------------
+  // Aba Dados: lote completo e backup entre endereços
+  // ---------------------------------------------------------------------
+  var DADOS_FORMATO = 'comex-backup-v1';
+  var dadosPendente = null;
+
+  function dadosMontarBackup() {
+    return {
+      formato: DADOS_FORMATO,
+      geradoEm: new Date().toISOString(),
+      origem: location.host || 'arquivo local',
+      tasks: tasks,
+      mexico: mexico,
+      tombstones: getTombstones(),
+      lotesFeitos: loadLotesFeitos(),
+    };
+  }
+
+  function dadosBackupTexto() {
+    return JSON.stringify(dadosMontarBackup());
+  }
+
+  document.getElementById('dadosExportBtn').addEventListener('click', function () {
+    var blob = new Blob([dadosBackupTexto()], { type: 'application/json;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'comex-backup_' + todayISO() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('Backup exportado: ' + tasks.length + ' registros e ' + mexico.rows.length + ' linhas do México.');
+  });
+
+  document.getElementById('dadosCopyBtn').addEventListener('click', function () {
+    var texto = dadosBackupTexto();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = texto;
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      toast(ok ? 'Backup copiado. Cole na aba Dados do outro endereço.' : 'Não consegui copiar; use "Exportar tudo (arquivo)".', !ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(function () {
+        toast('Backup copiado. Cole na aba Dados do outro endereço.');
+      }, fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  document.getElementById('dadosArquivo').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      document.getElementById('dadosTexto').value = String(reader.result || '');
+      document.getElementById('dadosPreviewBtn').click();
+    };
+    reader.readAsText(f, 'utf-8');
+  });
+
+  function dadosLerBackup(texto) {
+    var b;
+    try { b = JSON.parse(String(texto || '').replace(/^﻿/, '').trim()); } catch (e) { return { erro: 'O conteúdo não é um backup válido (JSON ilegível).' }; }
+    if (!b || b.formato !== DADOS_FORMATO) return { erro: 'Isto não parece um backup do dashboard. Use o botão "Exportar tudo" no outro endereço.' };
+    // Registros nascidos do painel México são derivados das linhas enviadas e
+    // recriados aqui a partir delas; trazê-los junto duplicaria cada um.
+    b.tasks = (Array.isArray(b.tasks) ? b.tasks : []).filter(function (t) { return t && t.origem !== 'mexico'; });
+    b.mexico = b.mexico && Array.isArray(b.mexico.rows) ? b.mexico : { rows: [], divergencias: [], updatedAt: 0 };
+    b.tombstones = b.tombstones && typeof b.tombstones === 'object' ? b.tombstones : {};
+    b.lotesFeitos = b.lotesFeitos && typeof b.lotesFeitos === 'object' ? b.lotesFeitos : {};
+    return { backup: b };
+  }
+
+  document.getElementById('dadosPreviewBtn').addEventListener('click', function () {
+    var box = document.getElementById('dadosPreview');
+    var r = dadosLerBackup(document.getElementById('dadosTexto').value);
+    dadosPendente = null;
+    if (r.erro) {
+      box.innerHTML = '<p style="color:var(--danger);margin:0;">' + escapeHtml(r.erro) + '</p>';
+      box.classList.remove('hidden');
+      return;
+    }
+    var b = r.backup;
+    var ids = {};
+    tasks.forEach(function (t) { ids[t.id] = true; });
+    var novos = b.tasks.filter(function (t) { return t && t.id && !ids[t.id]; }).length;
+    var mxIds = {};
+    mexico.rows.forEach(function (x) { mxIds[x.id || mxRowId(x.ref, x.due)] = true; });
+    var mxNovos = b.mexico.rows.filter(function (x) { return !mxIds[x.id || mxRowId(x.ref, x.due)]; }).length;
+    dadosPendente = b;
+    box.innerHTML = '<p style="margin:0 0 8px;"><strong>Backup de ' + escapeHtml(b.origem || 'origem desconhecida') +
+      '</strong>' + (b.geradoEm ? ' · gerado em ' + escapeHtml(formatBR(String(b.geradoEm).slice(0, 10))) : '') + '</p>' +
+      '<ul style="margin:0 0 12px 18px;padding:0;">' +
+      '<li>Registros: ' + b.tasks.length + ' no backup, <strong>' + novos + ' novos</strong> aqui; os demais só atualizam se forem mais recentes.</li>' +
+      '<li>México: ' + b.mexico.rows.length + ' linhas, <strong>' + mxNovos + ' novas</strong>.</li>' +
+      '<li>Exclusões lembradas: ' + Object.keys(b.tombstones).length + '.</li></ul>' +
+      '<div class="form-actions"><button id="dadosAplicarBtn" type="button" class="btn btn-primary">Trazer para este endereço</button></div>';
+    box.classList.remove('hidden');
+  });
+
+  document.getElementById('dadosPreview').addEventListener('click', function (e) {
+    if (!e.target.closest('#dadosAplicarBtn') || !dadosPendente) return;
+    var b = dadosPendente;
+    dadosPendente = null;
+    // As exclusões entram primeiro: o que foi apagado em qualquer lado não volta.
+    var meta = loadMeta();
+    meta.tombstones = meta.tombstones || {};
+    Object.keys(b.tombstones).forEach(function (k) {
+      meta.tombstones[k] = Math.max(meta.tombstones[k] || 0, Number(b.tombstones[k]) || 0);
+    });
+    try { localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta)); } catch (err) {}
+    var feitos = loadLotesFeitos();
+    Object.keys(b.lotesFeitos).forEach(function (k) { if (!feitos[k]) feitos[k] = b.lotesFeitos[k]; });
+    try { localStorage.setItem(LOTES_STORAGE_KEY, JSON.stringify(feitos)); } catch (err) {}
+    var antes = tasks.length;
+    tasks = mergeTasks(tasks, b.tasks);
+    mexico = mergeMexico(mexico, b.mexico);
+    saveAndRenderAll();
+    saveAndRenderMexico();
+    renderLotes();
+    document.getElementById('dadosPreview').classList.add('hidden');
+    document.getElementById('dadosTexto').value = '';
+    toast('Dados trazidos: ' + Math.max(0, tasks.length - antes) + ' registros novos.');
+  });
+
+  document.getElementById('dadosLotesBtn').addEventListener('click', function () {
+    var btn = this;
+    var status = document.getElementById('dadosLotesStatus');
+    if (!dadosDisponiveis()) { status.textContent = 'Os lotes só estão disponíveis quando o dashboard é aberto pelo site.'; return; }
+    btn.disabled = true;
+    status.textContent = 'Buscando os lotes...';
+    fetch('lotes/index.json?t=' + Date.now())
+      .then(function (r) { if (!r.ok) throw new Error('índice de lotes indisponível'); return r.json(); })
+      .then(function (lista) {
+        lista = (Array.isArray(lista) ? lista : []).slice().sort(function (a, b) {
+          return String(a.criadoEm).localeCompare(String(b.criadoEm));
+        });
+        var todos = [];
+        var chain = Promise.resolve();
+        lista.forEach(function (l) {
+          chain = chain.then(function () {
+            return fetch('lotes/' + l.arquivo + '?t=' + Date.now())
+              .then(function (r) { if (!r.ok) throw new Error('falha ao baixar ' + l.arquivo); return r.json(); })
+              .then(function (data) {
+                var regs = data && data.registros ? data.registros : data;
+                if (!Array.isArray(regs)) throw new Error('formato inesperado em ' + l.arquivo);
+                todos = todos.concat(regs);
+                marcarLoteFeito(l.id);
+              });
+          });
+        });
+        return chain.then(function () { return { total: lista.length, regs: todos }; });
+      })
+      .then(function (res) {
+        importarRegistros(res.regs);
+        renderLotes();
+        status.textContent = res.total + ' lotes processados, ' + res.regs.length + ' registros conferidos.';
+      })
+      .catch(function (err) {
+        status.textContent = 'Erro: ' + err.message;
+        toast('Erro ao importar os lotes: ' + err.message, true);
+      })
+      .then(function () { btn.disabled = false; });
   });
 
   el.lotesLista.addEventListener('click', function (e) {
