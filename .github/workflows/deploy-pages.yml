@@ -27,6 +27,11 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      # Copia em arquivo unico, para abrir em computador onde o github.io nao
+      # carrega. Se falhar, o deploy do dashboard segue sem ela.
+      - name: Build offline copy
+        continue-on-error: true
+        run: python3 tools/build-offline.py comex-dashboard-offline.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

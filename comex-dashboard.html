@@ -1451,6 +1451,13 @@
   var lotesDisponiveis = [];
   var mxSeedIndisponivel = false;
 
+  // Lotes, base do México e follow-ups são arquivos buscados por fetch, o que só
+  // funciona servido pelo site. A cópia em arquivo único (tools/build-offline.py)
+  // traz esses JSONs embutidos e liga este sinal, então ela abre do disco.
+  function dadosDisponiveis() {
+    return location.protocol.indexOf('http') === 0 || window.__COMEX_OFFLINE__ === true;
+  }
+
   // ---------------------------------------------------------------------
   // Persistência
   // ---------------------------------------------------------------------
@@ -1509,7 +1516,7 @@
   // volta do passado. Em file:// o fetch nem é tentado.
   function carregarSeedMexico() {
     if (mexico.rows.length) return;
-    if (location.protocol.indexOf('http') !== 0) {
+    if (!dadosDisponiveis()) {
       mxSeedIndisponivel = true;
       renderMexico();
       return;
@@ -4584,7 +4591,7 @@
   // publicada junto com o dashboard e um clique a joga no campo de colar,
   // sem tirar a conferência da prévia do caminho.
   function initFollowups() {
-    if (location.protocol.indexOf('http') !== 0) return;
+    if (!dadosDisponiveis()) return;
     fetch('mexico-followup/index.json?t=' + Date.now())
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (lista) {
@@ -4610,9 +4617,9 @@
   }
 
   function initLotes() {
-    // Só faz sentido servido pelo site: aberto direto do arquivo, o fetch
-    // é barrado por CORS e não há lote nenhum para buscar.
-    if (location.protocol.indexOf('http') !== 0) return;
+    // Só faz sentido servido pelo site (ou com os dados embutidos): aberto
+    // direto do arquivo, o fetch é barrado por CORS e não há lote para buscar.
+    if (!dadosDisponiveis()) return;
     // cache-buster: o GitHub Pages guarda o índice, e um lote novo precisa
     // aparecer na hora.
     fetch('lotes/index.json?t=' + Date.now())

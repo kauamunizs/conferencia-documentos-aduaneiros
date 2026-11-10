@@ -11,3 +11,6 @@ frontend/.next/
 frontend/.env.local
 frontend/tsconfig.tsbuildinfo
 frontend/*.traineddata
+
+# gerado no deploy por tools/build-offline.py
+comex-dashboard-offline.html
