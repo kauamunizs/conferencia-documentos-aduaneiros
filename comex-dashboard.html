@@ -318,6 +318,7 @@
   .badge-fito { background: var(--cat-fito-bg); color: var(--cat-fito); }
   .badge-co { background: var(--cat-co-bg); color: var(--cat-co); }
   .badge-ce { background: var(--cat-ce-bg); color: var(--cat-ce); }
+  .badge-draft { background: var(--panel-muted); color: var(--ink); }
   .chip-emissor {
     display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: var(--radius-pill);
     font-size: 11px; font-weight: 700; letter-spacing: .03em;
@@ -604,6 +605,10 @@
         <span><strong id="loteAlertCount"></strong> lote(s) de registros prontos para importar.</span>
         <button id="loteAlertBtn" type="button" class="btn btn-text">Ver lotes</button>
       </div>
+      <div id="backupAlert" class="alert-banner hidden">
+        <span id="backupAlertTxt"></span>
+        <button id="backupAlertBtn" type="button" class="btn btn-text">Abrir Dados</button>
+      </div>
       <div id="pendingAlert" class="alert-banner hidden">
         <span><strong id="pendingAlertCount"></strong> processo(s) pendente(s) há mais de um dia.</span>
         <button id="pendingAlertBtn" type="button" class="btn btn-text">Ver pendências</button>
@@ -628,6 +633,13 @@
               <div class="field">
                 <label for="fCategoria">Categoria</label>
                 <select id="fCategoria" required></select>
+              </div>
+              <div class="field hidden" id="fTipoField">
+                <label for="fTipo">Tipo do documento</label>
+                <select id="fTipo">
+                  <option value="CO">CO</option>
+                  <option value="Fito">Fito</option>
+                </select>
               </div>
               <div class="field hidden" id="fEmissorField">
                 <label for="fEmissor">Emissor do CO</label>
@@ -927,6 +939,18 @@
 
         <hr style="border:0;border-top:1px solid var(--border);margin:22px 0;" />
 
+        <h3 style="margin:0 0 6px;font-size:15px;">Backup automático</h3>
+        <p class="sync-help">Limpar cookies e dados do site apaga tudo o que o navegador guarda — inclusive este dashboard. Por isso o backup precisa ficar <strong>fora do navegador</strong>. Escolha uma pasta (de preferência uma que sincronize com o Google Drive ou OneDrive) e, a cada alteração, o dashboard grava lá o arquivo <em>comex-backup.json</em> e uma cópia por dia.</p>
+        <div class="form-actions">
+          <button id="backupPastaBtn" type="button" class="btn btn-primary">Escolher pasta de backup</button>
+          <button id="backupAgoraBtn" type="button" class="btn btn-secondary">Fazer backup agora</button>
+        </div>
+        <label class="mx-check" style="margin-top:10px;"><input id="backupDiarioChk" type="checkbox" /> Sem pasta: baixar um backup por dia automaticamente</label>
+        <p id="backupStatus" class="sync-help" style="margin-top:8px;"></p>
+        <p class="sync-help">Para restaurar depois de uma limpeza: abra a aba Dados, escolha o arquivo <em>comex-backup.json</em> em "Levar meus dados" (passo 2 abaixo) e confirme.</p>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:22px 0;" />
+
         <h3 style="margin:0 0 6px;font-size:15px;">2. Levar meus dados de outro endereço</h3>
         <p class="sync-help">No endereço onde estão os seus registros (por exemplo o do github.io), abra esta aba e clique em <strong>Exportar tudo</strong>. Depois, aqui, escolha o arquivo ou cole o conteúdo e confirme. Registros, base do México, exclusões e lotes já importados vêm juntos, e o que já existe aqui é mesclado, não apagado.</p>
         <div class="form-actions">
@@ -1047,7 +1071,7 @@
               <li><strong>O LPCO tem que estar deferido antes do embarque.</strong> Se a carga sair sem a liberação do MAPA, a certificação fica impedida e o LPCO é indeferido.</li>
               <li>Emitido, o certificado sai em PDF com QR Code e assinatura eletrônica; o número e a chave de acesso ficam no próprio LPCO.</li>
             </ol>
-            <p class="tutorial-tip"><strong>No dashboard:</strong> categoria <em>Documental Fito</em>. Deixe como Pendente enquanto o LPCO estiver em análise e marque Concluído quando o certificado for emitido. Base: Portaria MAPA nº 779/2025 e Notícia Siscomex Exportação nº 1 de 10/01/2025.</p>
+            <p class="tutorial-tip"><strong>No dashboard:</strong> categoria <em>Documental</em>, tipo <em>Fito</em>. Deixe como Pendente enquanto o LPCO estiver em análise e marque Concluído quando o certificado for emitido. Base: Portaria MAPA nº 779/2025 e Notícia Siscomex Exportação nº 1 de 10/01/2025.</p>
           </div>
 
           <div class="tutorial-topic">
@@ -1059,7 +1083,7 @@
               <li>Nos acordos preferenciais a emissão é digital (<strong>COD</strong>), feita pelo sistema on-line da entidade emissora.</li>
               <li>Confira os dados antes de aprovar: correção depois da emissão costuma exigir nova via.</li>
             </ol>
-            <p class="tutorial-tip"><strong>No dashboard:</strong> categoria <em>Documental CO</em> — é a única que pede o campo <strong>Emissor</strong>, que aparece sozinho ao selecioná-la. Escolha <strong>ACS</strong> ou <strong>FIEP</strong>; o relatório semanal e o mensal trazem a quebra por emissor, e o CSV ganha um bloco "CO por emissor".</p>
+            <p class="tutorial-tip"><strong>No dashboard:</strong> categoria <em>Documental</em>, tipo <em>CO</em> — é o único que pede o campo <strong>Emissor</strong>, que aparece sozinho ao selecioná-lo. Para o draft do certificado, use a categoria <em>Draft</em> e escolha CO ou Fito na hora. Escolha <strong>ACS</strong> ou <strong>FIEP</strong>; o relatório semanal e o mensal trazem a quebra por emissor, e o CSV ganha um bloco "CO por emissor".</p>
           </div>
 
           <div class="tutorial-topic">
@@ -1164,6 +1188,18 @@
               <button id="mxUpdateBtn" type="button" class="btn btn-primary">Atualizar com novo follow-up</button>
               <button id="mxXlsxBtn" type="button" class="btn btn-secondary">Gerar planilha (Excel)</button>
               <button id="mxExportBtn" type="button" class="btn btn-text">Exportar CSV</button>
+              <button id="mxPendBtn" type="button" class="btn btn-secondary">E-mail de pendências</button>
+            </div>
+
+            <div id="mxPendPanel" class="import-panel hidden">
+              <p class="sync-help">Texto pronto para o e-mail de pendências: só <strong>navio, DUE e data de averbação</strong> (sem RGDE) das DUEs que ainda aguardam invoice. Confira, copie e cole no e-mail.</p>
+              <p id="mxPendResumo" class="sync-help" style="font-weight:600;"></p>
+              <textarea id="mxPendTexto" rows="14" spellcheck="false"></textarea>
+              <div class="form-actions">
+                <button id="mxPendCopiarBtn" type="button" class="btn btn-primary">Copiar texto</button>
+                <button id="mxPendCsvBtn" type="button" class="btn btn-secondary">Baixar CSV</button>
+                <button id="mxPendFecharBtn" type="button" class="btn btn-text">Fechar</button>
+              </div>
             </div>
 
             <div id="mxUpdatePanel" class="import-panel hidden">
@@ -1458,6 +1494,7 @@
     { id: 'retificacao', label: 'Retificação de processos',          short: 'Retificação' },
     { id: 'fito',      label: 'Documental Fito',                    short: 'Fito' },
     { id: 'co',        label: 'Documental CO',                      short: 'CO' },
+    { id: 'draft',     label: 'Draft',                              short: 'Draft' },
     { id: 'ce',        label: 'Lançamento de CE',                   short: 'CE' },
   ];
 
@@ -1512,6 +1549,7 @@
 
   function saveData() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    try { if (typeof backupAgendar === 'function') backupAgendar(); } catch (e) {}
   }
 
   // O id de cada linha nasce de REF + DUE e não muda depois. Isso mantém a
@@ -1589,6 +1627,7 @@
   function saveMexico() {
     mexico.updatedAt = Date.now();
     localStorage.setItem(MEXICO_STORAGE_KEY, JSON.stringify(mexico));
+    try { if (typeof backupAgendar === 'function') backupAgendar(); } catch (e) {}
   }
 
   function saveAndRenderMexico() {
@@ -1871,6 +1910,8 @@
     entryForm: document.getElementById('entryForm'),
     fCategoria: document.getElementById('fCategoria'),
     fEmissorField: document.getElementById('fEmissorField'),
+    fTipoField: document.getElementById('fTipoField'),
+    fTipo: document.getElementById('fTipo'),
     fEmissor: document.getElementById('fEmissor'),
     fProcesso: document.getElementById('fProcesso'),
     fData: document.getElementById('fData'),
@@ -1979,7 +2020,16 @@
     var categoryOptions = CATEGORIES.map(function (c) {
       return '<option value="' + c.id + '">' + escapeHtml(c.label) + '</option>';
     }).join('');
-    el.fCategoria.innerHTML = categoryOptions;
+    // No cadastro, CO e Fito viram uma opção só ("Documental") e o tipo é
+    // escolhido na hora. Os registros continuam guardados como co / fito,
+    // então relatórios, lotes e backups antigos seguem iguais.
+    var formOptions = '';
+    CATEGORIES.forEach(function (c) {
+      if (c.id === 'co') return;
+      if (c.id === 'fito') { formOptions += '<option value="documental">Documental (CO ou Fito)</option>'; return; }
+      formOptions += '<option value="' + c.id + '">' + escapeHtml(c.label) + '</option>';
+    });
+    el.fCategoria.innerHTML = formOptions;
     el.colarCategoria.innerHTML = categoryOptions;
     el.colarCategoria.value = 'fcomex';
     el.filterCategoria.innerHTML = '<option value="all">Todas as categorias</option>' + categoryOptions;
@@ -2008,9 +2058,22 @@
   // O emissor só faz sentido no certificado de origem; nas outras categorias
   // o campo some e o valor é zerado para não viajar junto no registro.
   function updateEmissorFieldVisibility() {
-    var isCO = el.fCategoria.value === CATEGORIA_COM_EMISSOR;
+    var comTipo = el.fCategoria.value === 'documental' || el.fCategoria.value === 'draft';
+    el.fTipoField.classList.toggle('hidden', !comTipo);
+    var isCO = categoriaDoForm() === CATEGORIA_COM_EMISSOR;
     el.fEmissorField.classList.toggle('hidden', !isCO);
     if (!isCO) el.fEmissor.value = '';
+  }
+
+  // Categoria que vai para o registro: "Documental" vira CO ou Fito conforme
+  // o tipo escolhido; Draft fica Draft (o tipo vai em campo próprio).
+  function categoriaDoForm() {
+    if (el.fCategoria.value === 'documental') return el.fTipo.value === 'Fito' ? 'fito' : 'co';
+    return el.fCategoria.value;
+  }
+
+  function tipoDoForm() {
+    return el.fCategoria.value === 'draft' ? el.fTipo.value : '';
   }
 
   function iconeLixeira() {
@@ -2031,11 +2094,11 @@
   }
 
   function updateCadeiaFieldVisibility() {
-    var proxima = CADEIA_ETAPAS[el.fCategoria.value];
+    var proxima = CADEIA_ETAPAS[categoriaDoForm()];
     el.cadeiaField.classList.toggle('hidden', !proxima);
     if (!proxima) return;
     var cat = categoryById(proxima);
-    var atual = categoryById(el.fCategoria.value);
+    var atual = categoryById(categoriaDoForm());
     el.fCadeia.checked = cadeiaLigada;
     el.cadeiaLabel.textContent = 'Abrir ' + (cat ? cat.label : proxima) + ' quando este ficar Concluído';
     el.cadeiaHelp.textContent = 'A etapa nasce Pendente, com o mesmo número de processo. ' +
@@ -2578,6 +2641,7 @@
         var cat = categoryById(t.categoria);
         text += '- [' + formatBR(t.data) + '] ' + (cat ? cat.label : t.categoria) + ' | Processo ' + t.numeroProcesso +
           (t.emissor ? ' | Emissor: ' + t.emissor : '') +
+          (t.tipo ? ' | Tipo: ' + t.tipo : '') +
           ' | ' + t.status +
           (t.observacoes ? ' | Obs: ' + t.observacoes : '') + '\n';
       });
@@ -2697,6 +2761,7 @@
         var cat = categoryById(t.categoria);
         text += '- [' + formatBR(t.data) + '] ' + (cat ? cat.label : t.categoria) + ' | Processo ' + t.numeroProcesso +
           (t.emissor ? ' | Emissor: ' + t.emissor : '') +
+          (t.tipo ? ' | Tipo: ' + t.tipo : '') +
           ' | ' + t.status +
           (t.observacoes ? ' | Obs: ' + t.observacoes : '') + '\n';
       });
@@ -4092,7 +4157,8 @@
       '<tr>' +
         '<td><span class="badge badge-' + (cat ? cat.id : 'granel') + '">' + escapeHtml(cat ? cat.label : t.categoria) + '</span></td>' +
         '<td style="font-weight:600;">' + escapeHtml(t.numeroProcesso) +
-          (t.emissor ? '<span class="chip-emissor">' + escapeHtml(t.emissor) + '</span>' : '') + '</td>' +
+          (t.emissor ? '<span class="chip-emissor">' + escapeHtml(t.emissor) + '</span>' : '') +
+          (t.tipo ? '<span class="chip-emissor">' + escapeHtml(t.tipo) + '</span>' : '') + '</td>' +
         '<td style="white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;">' + formatBR(t.data) + '</td>' +
         '<td><button data-action="toggle" data-id="' + t.id + '" class="badge ' + statusClass + '">' + t.status + '</button></td>' +
         '<td class="truncate" title="' + escapeHtml(t.observacoes || '') + '" style="color:var(--muted);">' + (escapeHtml(t.observacoes || '') || '—') + '</td>' +
@@ -4133,7 +4199,13 @@
     var t = tasks.filter(function (x) { return x.id === id; })[0];
     if (!t) return;
     editingId = id;
-    el.fCategoria.value = t.categoria;
+    if (t.categoria === 'co' || t.categoria === 'fito') {
+      el.fCategoria.value = 'documental';
+      el.fTipo.value = t.categoria === 'fito' ? 'Fito' : 'CO';
+    } else {
+      el.fCategoria.value = t.categoria;
+      el.fTipo.value = t.tipo === 'Fito' ? 'Fito' : 'CO';
+    }
     el.fEmissor.value = t.emissor || '';
     updateEmissorFieldVisibility();
     el.fProcesso.value = t.numeroProcesso;
@@ -4174,6 +4246,7 @@
     renderMonthlyReport();
     renderHistoryTable();
     renderMexico();
+    try { backupRender(); } catch (e) {}
   }
 
   function saveAndRenderAll() {
@@ -4195,7 +4268,8 @@
     if (editingId) {
       var t = tasks.filter(function (x) { return x.id === editingId; })[0];
       if (t) {
-        t.categoria = el.fCategoria.value;
+        t.categoria = categoriaDoForm();
+        t.tipo = tipoDoForm();
         t.emissor = t.categoria === CATEGORIA_COM_EMISSOR ? el.fEmissor.value : '';
         t.numeroProcesso = numeroProcesso;
         t.data = el.fData.value;
@@ -4209,8 +4283,9 @@
     } else {
       var novo = {
         id: generateId(),
-        categoria: el.fCategoria.value,
-        emissor: el.fCategoria.value === CATEGORIA_COM_EMISSOR ? el.fEmissor.value : '',
+        categoria: categoriaDoForm(),
+        tipo: tipoDoForm(),
+        emissor: categoriaDoForm() === CATEGORIA_COM_EMISSOR ? el.fEmissor.value : '',
         numeroProcesso: numeroProcesso,
         data: el.fData.value,
         status: el.fStatus.value,
@@ -4227,6 +4302,10 @@
   });
 
   el.fCategoria.addEventListener('change', function () {
+    updateEmissorFieldVisibility();
+    updateCadeiaFieldVisibility();
+  });
+  el.fTipo.addEventListener('change', function () {
     updateEmissorFieldVisibility();
     updateCadeiaFieldVisibility();
   });
@@ -4271,6 +4350,7 @@
       if (existing) {
         existing.categoria = item.categoria;
         existing.emissor = item.categoria === CATEGORIA_COM_EMISSOR ? (item.emissor || '') : '';
+        existing.tipo = item.categoria === 'draft' ? (item.tipo || '') : '';
         existing.data = item.data || existing.data;
         existing.status = item.status === 'Concluído' ? 'Concluído' : 'Pendente';
         existing.observacoes = item.observacoes || '';
@@ -4282,6 +4362,7 @@
           id: generateId(),
           categoria: item.categoria,
           emissor: item.categoria === CATEGORIA_COM_EMISSOR ? (item.emissor || '') : '',
+          tipo: item.categoria === 'draft' ? (item.tipo || '') : '',
           numeroProcesso: numeroProcesso,
           data: item.data || todayISO(),
           status: item.status === 'Concluído' ? 'Concluído' : 'Pendente',
@@ -4875,6 +4956,233 @@
       .then(function () { btn.disabled = false; });
   });
 
+
+  // ---------------------------------------------------------------------
+  // Backup automático
+  //
+  // O navegador guarda os dados em localStorage, que some quando se limpa
+  // "cookies e dados do site". O backup fica num arquivo fora dele:
+  //  - com pasta escolhida (Chrome/Edge): grava comex-backup.json e uma cópia
+  //    por dia a cada alteração (a permissão precisa ser reativada com um
+  //    clique quando o navegador é reaberto);
+  //  - sem pasta: baixa um arquivo por dia, na primeira alteração do dia.
+  // Nunca grava com a base vazia, para um navegador recém-limpo não
+  // sobrescrever o último backup bom.
+  // ---------------------------------------------------------------------
+  var BACKUP_STORAGE_KEY = 'comex_dashboard_backup_v1';
+  var BACKUP_ATRASO_MS = 3000;
+  var BACKUP_AVISO_HORAS = 24;
+  var backupTimer = null;
+  var backupPasta = null;        // handle da pasta escolhida
+  var backupPastaStatus = 'nenhuma';  // nenhuma | ok | reativar
+  var backupSuporta = !!(window.showDirectoryPicker && window.indexedDB);
+
+  function backupPref() {
+    var p = {};
+    try { p = JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEY) || '{}') || {}; } catch (e) {}
+    return p;
+  }
+
+  function backupSalvarPref(p) {
+    try { localStorage.setItem(BACKUP_STORAGE_KEY, JSON.stringify(p)); } catch (e) {}
+  }
+
+  function backupDb(cb) {
+    var req;
+    try { req = indexedDB.open('comex_backup_db', 1); } catch (e) { cb(null); return; }
+    req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+    req.onsuccess = function () { cb(req.result); };
+    req.onerror = function () { cb(null); };
+  }
+
+  function backupGuardarPasta(handle) {
+    backupDb(function (db) {
+      if (!db) return;
+      try { db.transaction('kv', 'readwrite').objectStore('kv').put(handle, 'pasta'); } catch (e) {}
+    });
+  }
+
+  function backupLerPasta(cb) {
+    backupDb(function (db) {
+      if (!db) { cb(null); return; }
+      var r;
+      try { r = db.transaction('kv', 'readonly').objectStore('kv').get('pasta'); } catch (e) { cb(null); return; }
+      r.onsuccess = function () { cb(r.result || null); };
+      r.onerror = function () { cb(null); };
+    });
+  }
+
+  // Os registros que nascem do painel México são recriados a partir da base
+  // do México (que volta sozinha num navegador limpo), então não contam como
+  // "dados seus": só os registros lançados à mão provam que há o que guardar.
+  function backupTemDados() {
+    return tasks.some(function (t) { return t.origem !== 'mexico'; });
+  }
+
+  function backupArquivoNome() {
+    return 'comex-backup_' + todayISO() + '.json';
+  }
+
+  function backupBaixar() {
+    var blob = new Blob([dadosBackupTexto()], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = backupArquivoNome();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  function backupEscreverArquivo(dir, nome, texto) {
+    return dir.getFileHandle(nome, { create: true }).then(function (fh) {
+      return fh.createWritable();
+    }).then(function (w) {
+      return w.write(texto).then(function () { return w.close(); });
+    });
+  }
+
+  function backupMarcar(modo) {
+    var p = backupPref();
+    p.ultimo = Date.now();
+    p.dia = todayISO();
+    p.modo = modo;
+    backupSalvarPref(p);
+    backupRender();
+  }
+
+  function backupPastaPermitida(interativo, cb) {
+    if (!backupPasta) { cb(false); return; }
+    var opts = { mode: 'readwrite' };
+    Promise.resolve(backupPasta.queryPermission(opts)).then(function (perm) {
+      if (perm === 'granted') return true;
+      if (!interativo) return false;
+      return Promise.resolve(backupPasta.requestPermission(opts)).then(function (r) { return r === 'granted'; });
+    }).then(function (ok) {
+      backupPastaStatus = ok ? 'ok' : 'reativar';
+      cb(ok);
+    }).catch(function () { backupPastaStatus = 'reativar'; cb(false); });
+  }
+
+  // forcar = clique do usuário em "Fazer backup agora": ignora o limite de 1/dia.
+  function backupExecutar(forcar, interativo) {
+    if (!backupTemDados()) {
+      if (forcar) toast('Ainda não há registros para guardar no backup.', true);
+      return;
+    }
+    var texto = dadosBackupTexto();
+    if (backupPasta) {
+      backupPastaPermitida(!!interativo, function (ok) {
+        if (!ok) {
+          backupRender();
+          if (forcar) toast('A pasta de backup precisa ser reativada: clique em "Reativar pasta de backup".', true);
+          return;
+        }
+        backupEscreverArquivo(backupPasta, 'comex-backup.json', texto).then(function () {
+          return backupEscreverArquivo(backupPasta, backupArquivoNome(), texto);
+        }).then(function () {
+          backupMarcar('pasta');
+          if (forcar) toast('Backup gravado na pasta.');
+        }).catch(function () {
+          backupPastaStatus = 'reativar';
+          backupRender();
+          if (forcar) toast('Não foi possível gravar na pasta. Reative ou escolha outra.', true);
+        });
+      });
+      return;
+    }
+    var p = backupPref();
+    if (forcar || (p.diario !== false && p.dia !== todayISO())) {
+      backupBaixar();
+      backupMarcar('download');
+      if (forcar) toast('Backup baixado.');
+    }
+  }
+
+  function backupAgendar() {
+    if (backupTimer) clearTimeout(backupTimer);
+    backupTimer = setTimeout(function () {
+      backupTimer = null;
+      backupExecutar(false, false);
+    }, BACKUP_ATRASO_MS);
+  }
+
+  function backupRender() {
+    var p = backupPref();
+    var st = document.getElementById('backupStatus');
+    var pastaBtn = document.getElementById('backupPastaBtn');
+    var chk = document.getElementById('backupDiarioChk');
+    var alerta = document.getElementById('backupAlert');
+    if (!st) return;
+    pastaBtn.classList.toggle('hidden', !backupSuporta);
+    pastaBtn.textContent = backupPastaStatus === 'reativar' ? 'Reativar pasta de backup'
+      : (backupPasta ? 'Trocar pasta de backup' : 'Escolher pasta de backup');
+    chk.checked = p.diario !== false;
+    var quando = p.ultimo ? new Date(p.ultimo).toLocaleString('pt-BR') : '';
+    var msg;
+    if (backupPasta && backupPastaStatus === 'ok') {
+      msg = 'Pasta "' + (backupPasta.name || '') + '" ativa. ' + (quando ? 'Último backup: ' + quando + '.' : 'Aguardando a primeira alteração.');
+    } else if (backupPasta) {
+      msg = 'A pasta "' + (backupPasta.name || '') + '" está pausada: o navegador pede um clique para liberar de novo. ' + (quando ? 'Último backup: ' + quando + '.' : '');
+    } else if (!backupSuporta) {
+      msg = 'Este navegador não deixa escolher pasta. ' + (p.diario !== false ? 'Um arquivo por dia é baixado sozinho. ' : '') + (quando ? 'Último backup: ' + quando + '.' : '');
+    } else {
+      msg = 'Nenhuma pasta escolhida. ' + (p.diario !== false ? 'Enquanto isso, um arquivo por dia é baixado sozinho. ' : 'Backup automático desligado. ') + (quando ? 'Último backup: ' + quando + '.' : '');
+    }
+    st.textContent = msg;
+
+    // Aviso no topo: base vazia (provável limpeza) ou backup velho demais.
+    var texto = '';
+    if (!backupTemDados()) {
+      texto = 'Não há registros neste navegador. Se eles sumiram depois de uma limpeza, restaure o último backup na aba Dados.';
+    } else if (!p.ultimo || (Date.now() - p.ultimo) > BACKUP_AVISO_HORAS * 3600000) {
+      texto = p.ultimo ? 'Faz mais de ' + BACKUP_AVISO_HORAS + 'h sem backup dos seus dados.' : 'Seus dados ainda não têm backup fora do navegador.';
+    }
+    if (alerta) {
+      alerta.classList.toggle('hidden', !texto);
+      document.getElementById('backupAlertTxt').textContent = texto;
+    }
+  }
+
+  document.getElementById('backupAlertBtn').addEventListener('click', function () { setView('dados'); });
+  document.getElementById('backupAgoraBtn').addEventListener('click', function () { backupExecutar(true, true); });
+  document.getElementById('backupDiarioChk').addEventListener('change', function () {
+    var p = backupPref();
+    p.diario = this.checked;
+    backupSalvarPref(p);
+    backupRender();
+  });
+  document.getElementById('backupPastaBtn').addEventListener('click', function () {
+    if (backupPasta && backupPastaStatus === 'reativar') {
+      backupPastaPermitida(true, function (ok) {
+        backupRender();
+        if (ok) backupExecutar(true, true);
+      });
+      return;
+    }
+    window.showDirectoryPicker({ mode: 'readwrite' }).then(function (dir) {
+      backupPasta = dir;
+      backupPastaStatus = 'ok';
+      backupGuardarPasta(dir);
+      backupRender();
+      backupExecutar(true, true);
+    }).catch(function () {});
+  });
+
+  function initBackup() {
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    } catch (e) {}
+    backupRender();
+    if (!backupSuporta) return;
+    backupLerPasta(function (h) {
+      if (!h) return;
+      backupPasta = h;
+      backupPastaPermitida(false, function () { backupRender(); });
+    });
+  }
+
   el.lotesLista.addEventListener('click', function (e) {
     if (e.target.closest('[data-lotes-toggle]')) {
       mostrarLotesFeitos = !mostrarLotesFeitos;
@@ -4993,6 +5301,79 @@
   el.mxOnlyAlerts.addEventListener('change', function () { mxFilters.onlyAlerts = this.checked; renderMxNavios(); });
   el.mxOnlyFarol.addEventListener('change', function () { mxFilters.onlyFarol = this.checked; renderMxNavios(); });
   el.mxExportBtn.addEventListener('click', mxExportCsv);
+
+  // E-mail de pendências: só o que o cliente precisa ver para cobrar a invoice.
+  // Entram as DUEs que aguardam invoice (com ou sem outros documentos); o RGDE
+  // (REF) não vai. O texto sai agrupado por navio, com a averbação de cada DUE.
+  function mxPendLinhas() {
+    return mxSortedNavios().filter(function (r) {
+      return r.status === MX_STATUS_SEM_INV || r.status === MX_STATUS_SEM_INV_DOCS;
+    });
+  }
+
+  function mxPendTexto() {
+    var rows = mxPendLinhas();
+    var grupos = [];
+    var porNavio = {};
+    rows.forEach(function (r) {
+      var g = porNavio[r.navio];
+      if (!g) { g = porNavio[r.navio] = { navio: r.navio, dues: [] }; grupos.push(g); }
+      g.dues.push(r);
+    });
+    grupos.forEach(function (g) {
+      g.dues.sort(function (a, b) { return String(a.averbacao || '9999').localeCompare(String(b.averbacao || '9999')) || a.due.localeCompare(b.due); });
+    });
+    var hora = new Date().getHours();
+    var saudacao = hora < 12 ? 'Bom dia' : (hora < 18 ? 'Boa tarde' : 'Boa noite');
+    var txt = saudacao + ',\n\n' +
+      'Seguem as DUEs que continuam aguardando invoice para o envio da documentação:\n';
+    grupos.forEach(function (g) {
+      txt += '\n' + g.navio + '\n';
+      g.dues.forEach(function (r) {
+        txt += '- DUE ' + r.due + ' - averbação: ' + (r.averbacao ? formatBR(r.averbacao) : 'a confirmar') + '\n';
+      });
+    });
+    txt += '\nPoderiam, por gentileza, nos enviar as invoices pendentes? Assim que chegarem, enviamos a documentação.\n\n' +
+      'Qualquer dúvida, estou à disposição.\n\nAtenciosamente,\n';
+    return { texto: txt, linhas: rows.length, navios: grupos.length };
+  }
+
+  function mxPendAbrir() {
+    var r = mxPendTexto();
+    el.mxUpdatePanel.classList.add('hidden');
+    document.getElementById('mxPendTexto').value = r.linhas ? r.texto : '';
+    document.getElementById('mxPendResumo').textContent = r.linhas
+      ? r.linhas + ' DUE(s) em ' + r.navios + ' navio(s) aguardando invoice.'
+      : 'Nenhuma DUE aguardando invoice agora.';
+    document.getElementById('mxPendPanel').classList.remove('hidden');
+  }
+
+  document.getElementById('mxPendBtn').addEventListener('click', mxPendAbrir);
+  document.getElementById('mxPendFecharBtn').addEventListener('click', function () {
+    document.getElementById('mxPendPanel').classList.add('hidden');
+  });
+  document.getElementById('mxPendCopiarBtn').addEventListener('click', function () {
+    var ta = document.getElementById('mxPendTexto');
+    if (!ta.value) { toast('Não há pendências para copiar.', true); return; }
+    function ok() { toast('Texto copiado. É só colar no e-mail.'); }
+    function fallback() {
+      ta.focus(); ta.select();
+      try { document.execCommand('copy') ? ok() : toast('Não foi possível copiar. Selecione e copie manualmente.', true); }
+      catch (e) { toast('Não foi possível copiar. Selecione e copie manualmente.', true); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(ok).catch(fallback);
+    } else { fallback(); }
+  });
+  document.getElementById('mxPendCsvBtn').addEventListener('click', function () {
+    var rows = mxPendLinhas();
+    if (!rows.length) { toast('Não há pendências para exportar.', true); return; }
+    var lines = [['NAVIO', 'DUE', 'AVERBACAO'].map(csvEscape).join(';')];
+    rows.forEach(function (r) {
+      lines.push([r.navio, r.due, r.averbacao ? formatBR(r.averbacao) : ''].map(csvEscape).join(';'));
+    });
+    downloadCsv(lines, 'pendencias-invoice_' + todayISO() + '.csv');
+  });
   el.mxXlsxBtn.addEventListener('click', mxExportXlsx);
 
   el.mxUpdateBtn.addEventListener('click', function () {
@@ -5039,6 +5420,12 @@
     var row = mexico.rows.filter(function (r) { return r.id === id; })[0];
     if (!row) return;
     row.status = sel.value;
+    // Mexeu no status = já conferiu: o fundo amarelo ("nova nesta rodada")
+    // sai e a nota automática de confirmação também.
+    if (row.nova) {
+      row.nova = 0;
+      if (/^NOVA - /.test(String(row.obs || ''))) row.obs = '';
+    }
     row.updatedAt = Date.now();
     saveAndRenderMexico();
   });
@@ -5375,6 +5762,7 @@
   initViews();
   initLotes();
   initFollowups();
+  initBackup();
   if (sincronizarFeitosMexico()) saveData();
   if (mxPrecisaRegravar) { mxPrecisaRegravar = false; saveMexico(); }
   el.fData.value = todayISO();
