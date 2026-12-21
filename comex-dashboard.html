@@ -941,14 +941,13 @@
         <hr style="border:0;border-top:1px solid var(--border);margin:22px 0;" />
 
         <h3 style="margin:0 0 6px;font-size:15px;">Backup automático</h3>
-        <p class="sync-help">Limpar cookies e dados do site apaga tudo o que o navegador guarda — inclusive este dashboard. Por isso o backup precisa ficar <strong>fora do navegador</strong>. Escolha uma pasta (de preferência uma que sincronize com o Google Drive ou OneDrive) e, a cada alteração, o dashboard grava lá o arquivo <em>comex-backup.json</em> e uma cópia por dia.</p>
+        <p class="sync-help">Limpar cookies e dados do site apaga tudo o que o navegador guarda — inclusive este dashboard. Por isso, na primeira alteração de cada dia, o dashboard baixa sozinho um arquivo <em>comex-backup_AAAA-MM-DD.json</em> para a pasta Downloads do navegador. Guarde esses arquivos em outro lugar (Drive, e-mail) para não perder junto com o computador.</p>
         <div class="form-actions">
-          <button id="backupPastaBtn" type="button" class="btn btn-primary">Escolher pasta de backup</button>
-          <button id="backupAgoraBtn" type="button" class="btn btn-secondary">Fazer backup agora</button>
+          <button id="backupAgoraBtn" type="button" class="btn btn-primary">Fazer backup agora</button>
         </div>
-        <label class="mx-check" style="margin-top:10px;"><input id="backupDiarioChk" type="checkbox" /> Sem pasta: baixar um backup por dia automaticamente</label>
+        <label class="mx-check" style="margin-top:10px;"><input id="backupDiarioChk" type="checkbox" /> Baixar um backup por dia automaticamente</label>
         <p id="backupStatus" class="sync-help" style="margin-top:8px;"></p>
-        <p class="sync-help">Para restaurar depois de uma limpeza: abra a aba Dados, escolha o arquivo <em>comex-backup.json</em> em "Levar meus dados" (passo 2 abaixo) e confirme.</p>
+        <p class="sync-help">Para restaurar depois de uma limpeza: nesta aba, escolha o arquivo de backup em "Levar meus dados" (passo 2 abaixo) e confirme.</p>
 
         <hr style="border:0;border-top:1px solid var(--border);margin:22px 0;" />
 
@@ -4964,21 +4963,14 @@
   // Backup automático
   //
   // O navegador guarda os dados em localStorage, que some quando se limpa
-  // "cookies e dados do site". O backup fica num arquivo fora dele:
-  //  - com pasta escolhida (Chrome/Edge): grava comex-backup.json e uma cópia
-  //    por dia a cada alteração (a permissão precisa ser reativada com um
-  //    clique quando o navegador é reaberto);
-  //  - sem pasta: baixa um arquivo por dia, na primeira alteração do dia.
-  // Nunca grava com a base vazia, para um navegador recém-limpo não
-  // sobrescrever o último backup bom.
+  // "cookies e dados do site". O backup é um arquivo baixado fora dele: um
+  // por dia, na primeira alteração do dia. Nunca baixa com a base vazia, para
+  // um navegador recém-limpo não gerar um arquivo "bom" sem nada dentro.
   // ---------------------------------------------------------------------
   var BACKUP_STORAGE_KEY = 'comex_dashboard_backup_v1';
   var BACKUP_ATRASO_MS = 3000;
   var BACKUP_AVISO_HORAS = 24;
   var backupTimer = null;
-  var backupPasta = null;        // handle da pasta escolhida
-  var backupPastaStatus = 'nenhuma';  // nenhuma | ok | reativar
-  var backupSuporta = !!(window.showDirectoryPicker && window.indexedDB);
 
   function backupPref() {
     var p = {};
@@ -4990,31 +4982,6 @@
     try { localStorage.setItem(BACKUP_STORAGE_KEY, JSON.stringify(p)); } catch (e) {}
   }
 
-  function backupDb(cb) {
-    var req;
-    try { req = indexedDB.open('comex_backup_db', 1); } catch (e) { cb(null); return; }
-    req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
-    req.onsuccess = function () { cb(req.result); };
-    req.onerror = function () { cb(null); };
-  }
-
-  function backupGuardarPasta(handle) {
-    backupDb(function (db) {
-      if (!db) return;
-      try { db.transaction('kv', 'readwrite').objectStore('kv').put(handle, 'pasta'); } catch (e) {}
-    });
-  }
-
-  function backupLerPasta(cb) {
-    backupDb(function (db) {
-      if (!db) { cb(null); return; }
-      var r;
-      try { r = db.transaction('kv', 'readonly').objectStore('kv').get('pasta'); } catch (e) { cb(null); return; }
-      r.onsuccess = function () { cb(r.result || null); };
-      r.onerror = function () { cb(null); };
-    });
-  }
-
   // Os registros que nascem do painel México são recriados a partir da base
   // do México (que volta sozinha num navegador limpo), então não contam como
   // "dados seus": só os registros lançados à mão provam que há o que guardar.
@@ -5022,83 +4989,36 @@
     return tasks.some(function (t) { return t.origem !== 'mexico'; });
   }
 
-  function backupArquivoNome() {
-    return 'comex-backup_' + todayISO() + '.json';
-  }
-
   function backupBaixar() {
     var blob = new Blob([dadosBackupTexto()], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = backupArquivoNome();
+    a.download = 'comex-backup_' + todayISO() + '.json';
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
 
-  function backupEscreverArquivo(dir, nome, texto) {
-    return dir.getFileHandle(nome, { create: true }).then(function (fh) {
-      return fh.createWritable();
-    }).then(function (w) {
-      return w.write(texto).then(function () { return w.close(); });
-    });
-  }
-
-  function backupMarcar(modo) {
+  function backupMarcar() {
     var p = backupPref();
     p.ultimo = Date.now();
     p.dia = todayISO();
-    p.modo = modo;
     backupSalvarPref(p);
     backupRender();
   }
 
-  function backupPastaPermitida(interativo, cb) {
-    if (!backupPasta) { cb(false); return; }
-    var opts = { mode: 'readwrite' };
-    Promise.resolve(backupPasta.queryPermission(opts)).then(function (perm) {
-      if (perm === 'granted') return true;
-      if (!interativo) return false;
-      return Promise.resolve(backupPasta.requestPermission(opts)).then(function (r) { return r === 'granted'; });
-    }).then(function (ok) {
-      backupPastaStatus = ok ? 'ok' : 'reativar';
-      cb(ok);
-    }).catch(function () { backupPastaStatus = 'reativar'; cb(false); });
-  }
-
-  // forcar = clique do usuário em "Fazer backup agora": ignora o limite de 1/dia.
-  function backupExecutar(forcar, interativo) {
+  // forcar = clique em "Fazer backup agora": ignora o limite de 1 por dia.
+  function backupExecutar(forcar) {
     if (!backupTemDados()) {
       if (forcar) toast('Ainda não há registros para guardar no backup.', true);
-      return;
-    }
-    var texto = dadosBackupTexto();
-    if (backupPasta) {
-      backupPastaPermitida(!!interativo, function (ok) {
-        if (!ok) {
-          backupRender();
-          if (forcar) toast('A pasta de backup precisa ser reativada: clique em "Reativar pasta de backup".', true);
-          return;
-        }
-        backupEscreverArquivo(backupPasta, 'comex-backup.json', texto).then(function () {
-          return backupEscreverArquivo(backupPasta, backupArquivoNome(), texto);
-        }).then(function () {
-          backupMarcar('pasta');
-          if (forcar) toast('Backup gravado na pasta.');
-        }).catch(function () {
-          backupPastaStatus = 'reativar';
-          backupRender();
-          if (forcar) toast('Não foi possível gravar na pasta. Reative ou escolha outra.', true);
-        });
-      });
       return;
     }
     var p = backupPref();
     if (forcar || (p.diario !== false && p.dia !== todayISO())) {
       backupBaixar();
-      backupMarcar('download');
+      backupMarcar();
       if (forcar) toast('Backup baixado.');
     }
   }
@@ -5107,33 +5027,20 @@
     if (backupTimer) clearTimeout(backupTimer);
     backupTimer = setTimeout(function () {
       backupTimer = null;
-      backupExecutar(false, false);
+      backupExecutar(false);
     }, BACKUP_ATRASO_MS);
   }
 
   function backupRender() {
     var p = backupPref();
     var st = document.getElementById('backupStatus');
-    var pastaBtn = document.getElementById('backupPastaBtn');
     var chk = document.getElementById('backupDiarioChk');
     var alerta = document.getElementById('backupAlert');
     if (!st) return;
-    pastaBtn.classList.toggle('hidden', !backupSuporta);
-    pastaBtn.textContent = backupPastaStatus === 'reativar' ? 'Reativar pasta de backup'
-      : (backupPasta ? 'Trocar pasta de backup' : 'Escolher pasta de backup');
     chk.checked = p.diario !== false;
     var quando = p.ultimo ? new Date(p.ultimo).toLocaleString('pt-BR') : '';
-    var msg;
-    if (backupPasta && backupPastaStatus === 'ok') {
-      msg = 'Pasta "' + (backupPasta.name || '') + '" ativa. ' + (quando ? 'Último backup: ' + quando + '.' : 'Aguardando a primeira alteração.');
-    } else if (backupPasta) {
-      msg = 'A pasta "' + (backupPasta.name || '') + '" está pausada: o navegador pede um clique para liberar de novo. ' + (quando ? 'Último backup: ' + quando + '.' : '');
-    } else if (!backupSuporta) {
-      msg = 'Este navegador não deixa escolher pasta. ' + (p.diario !== false ? 'Um arquivo por dia é baixado sozinho. ' : '') + (quando ? 'Último backup: ' + quando + '.' : '');
-    } else {
-      msg = 'Nenhuma pasta escolhida. ' + (p.diario !== false ? 'Enquanto isso, um arquivo por dia é baixado sozinho. ' : 'Backup automático desligado. ') + (quando ? 'Último backup: ' + quando + '.' : '');
-    }
-    st.textContent = msg;
+    st.textContent = (p.diario !== false ? 'Backup diário ligado. ' : 'Backup diário desligado. ') +
+      (quando ? 'Último backup: ' + quando + '.' : 'Nenhum backup feito ainda neste navegador.');
 
     // Aviso no topo: base vazia (provável limpeza) ou backup velho demais.
     var texto = '';
@@ -5149,28 +5056,12 @@
   }
 
   document.getElementById('backupAlertBtn').addEventListener('click', function () { setView('dados'); });
-  document.getElementById('backupAgoraBtn').addEventListener('click', function () { backupExecutar(true, true); });
+  document.getElementById('backupAgoraBtn').addEventListener('click', function () { backupExecutar(true); });
   document.getElementById('backupDiarioChk').addEventListener('change', function () {
     var p = backupPref();
     p.diario = this.checked;
     backupSalvarPref(p);
     backupRender();
-  });
-  document.getElementById('backupPastaBtn').addEventListener('click', function () {
-    if (backupPasta && backupPastaStatus === 'reativar') {
-      backupPastaPermitida(true, function (ok) {
-        backupRender();
-        if (ok) backupExecutar(true, true);
-      });
-      return;
-    }
-    window.showDirectoryPicker({ mode: 'readwrite' }).then(function (dir) {
-      backupPasta = dir;
-      backupPastaStatus = 'ok';
-      backupGuardarPasta(dir);
-      backupRender();
-      backupExecutar(true, true);
-    }).catch(function () {});
   });
 
   function initBackup() {
@@ -5178,12 +5069,6 @@
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     } catch (e) {}
     backupRender();
-    if (!backupSuporta) return;
-    backupLerPasta(function (h) {
-      if (!h) return;
-      backupPasta = h;
-      backupPastaPermitida(false, function () { backupRender(); });
-    });
   }
 
   el.lotesLista.addEventListener('click', function (e) {
