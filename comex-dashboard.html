@@ -2996,7 +2996,8 @@
   // "Porto Alegre" perderia o nome.
   function mxPortoLimpo(valor) {
     return String(valor || '')
-      .replace(/^\s*(portos?|terminais|terminal)\s+(de|do|da|dos|das)\s+/i, '')
+      .replace(/^\s*(portos?|terminais|terminal)\s+(organizado\s+)?(de|do|da|dos|das)\s+/i, '')
+      .replace(/^\s*(irf|alf)\b\s*[-–:]?\s*/i, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -3193,7 +3194,9 @@
     var iDue = findCol(['DUE', 'DU-E']);
     // Colunas do follow-up de farol/averbação. Opcionais: o formato antigo,
     // só com navio/REF/DUE, continua valendo.
-    var iPorto = findCol(['PORTO', 'TERMINAL', 'PORT']);
+    // O follow-up de farol traz o local em DESPACHO_URF_NOME ("PORTO DE RIO
+    // GRANDE", "IRF SAO LUIS", "ALF - BELÉM"): vale como porto, só a cidade.
+    var iPorto = findCol(['DESPACHO', 'URF', 'PORTO', 'TERMINAL', 'PORT']);
     var iEmbarque = findCol(['EMBARQUE']);
     var iAverb = findCol(['AVERBA']);
     var iConcl = findCol(['CONCLUS']);
@@ -3261,7 +3264,7 @@
     var byRefAtual = {};
     atuais.forEach(function (r) { byRefAtual[r.ref] = r; });
 
-    var plan = { novasNavioExistente: [], novasNavioInedito: [], enviadas: [], dueCorrigida: [], refRepetida: [], datas: [], portos: [], semColunaPorto: temPorto === false, hoje: hoje, moverEnviadas: true };
+    var plan = { novasNavioExistente: [], novasNavioInedito: [], enviadas: [], dueCorrigida: [], refRepetida: [], datas: [], portos: [], navios: [], semColunaPorto: temPorto === false, hoje: hoje, moverEnviadas: true };
 
     // Saiu do follow-up, ou já está OK / COMPLETO → documentação enviada.
     atuais.forEach(function (r) {
@@ -3295,6 +3298,15 @@
       if (!atual || !f.porto) return;
       if (f.porto === (atual.porto || '')) return;
       plan.portos.push({ ref: f.ref, navio: atual.navio, de: atual.porto || '', para: f.porto });
+    });
+
+    // Nome do navio: vale sempre o da coluna NAVIO do follow-up, do jeito que
+    // vem lá (inclusive "(ex: ...)"). Só mexe em linhas ainda em Navios; o que
+    // já foi para Enviados mantém o nome com que foi enviado.
+    followup.forEach(function (f) {
+      var atual = byRefAtual[f.ref];
+      if (!atual || !f.navio || f.navio === atual.navio) return;
+      plan.navios.push({ ref: f.ref, de: atual.navio, para: f.navio });
     });
 
     // Mesma REF com DUE diferente = correção de número, não envio.
@@ -3353,6 +3365,14 @@
         if (d.embarque) r.embarque = d.embarque;
         if (d.averbacao) r.averbacao = d.averbacao;
         r.conclusao = d.conclusao || '';
+        r.updatedAt = stamp;
+      });
+    });
+
+    plan.navios.forEach(function (nv) {
+      mexico.rows.forEach(function (r) {
+        if (r.ref !== nv.ref || r.lista === 'enviados') return;
+        r.navio = nv.para;
         r.updatedAt = stamp;
       });
     });
@@ -3431,17 +3451,18 @@
     var sumiram = plan.enviadas.filter(function (e) { return e.sumiu; });
     var enviadasEfetivas = plan.moverEnviadas ? plan.enviadas.length : plan.enviadas.length - sumiram.length;
     var total = plan.novasNavioExistente.length + plan.novasNavioInedito.length + enviadasEfetivas +
-      plan.dueCorrigida.length + plan.refRepetida.length + plan.datas.length + plan.portos.length;
+      plan.dueCorrigida.length + plan.refRepetida.length + plan.datas.length + plan.portos.length + plan.navios.length;
     var html = '<div class="mx-summary">' +
       '<span class="badge badge-granel">' + (plan.novasNavioExistente.length + plan.novasNavioInedito.length) + ' nova(s)</span>' +
       '<span class="badge badge-ok">' + enviadasEfetivas + ' enviada(s)</span>' +
       (plan.datas.length ? '<span class="badge badge-mexico">' + plan.datas.length + ' com datas novas</span>' : '') +
       (plan.portos.length ? '<span class="badge badge-fcomex">' + plan.portos.length + ' com porto</span>' : '') +
+      (plan.navios.length ? '<span class="badge badge-granel">' + plan.navios.length + ' com nome de navio ajustado</span>' : '') +
       '<span class="badge badge-warn">' + (plan.dueCorrigida.length + plan.refRepetida.length) + ' divergência(s)</span>' +
       '</div>';
 
     if (plan.semColunaPorto) {
-      html += '<p class="sync-help" style="margin:4px 0 12px;">A planilha colada <strong>não tem coluna PORTO</strong> (nem TERMINAL): por isso a coluna Porto continua vazia. ' +
+      html += '<p class="sync-help" style="margin:4px 0 12px;">A planilha colada <strong>não tem coluna de porto</strong> (DESPACHO_URF_NOME, PORTO ou TERMINAL): por isso a coluna Porto continua vazia. ' +
         'O porto já guardado não é apagado, e dá para digitar à mão clicando no porto na aba Navios.</p>';
     }
 
@@ -3467,6 +3488,9 @@
         if (i.averbacao) partes.push('averbação ' + formatBR(i.averbacao));
         if (i.conclusao) partes.push('conclusão ' + formatBR(i.conclusao));
         return escapeHtml(i.navio) + ' · ' + escapeHtml(i.ref) + ' <span style="color:var(--muted);">' + escapeHtml(partes.join(' · ')) + '</span>';
+      });
+      html += block('Nome do navio ajustado (igual ao follow-up)', plan.navios, function (i) {
+        return escapeHtml(i.ref) + ': ' + escapeHtml(i.de) + ' → <strong>' + escapeHtml(i.para) + '</strong>';
       });
       html += block('Porto preenchido pelo follow-up', plan.portos, function (i) {
         return escapeHtml(i.navio) + ' · ' + escapeHtml(i.ref) + ' → <strong>' + escapeHtml(i.para) + '</strong>' +
