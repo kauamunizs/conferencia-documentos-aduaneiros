@@ -318,6 +318,7 @@
   .badge-fito { background: var(--cat-fito-bg); color: var(--cat-fito); }
   .badge-co { background: var(--cat-co-bg); color: var(--cat-co); }
   .badge-ce { background: var(--cat-ce-bg); color: var(--cat-ce); }
+  .mx-pend-preview { background: #fff; color: #222; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; max-height: 420px; overflow: auto; font: 13px/1.45 Arial, Helvetica, sans-serif; margin: 8px 0 12px; }
   .badge-draft { background: var(--panel-muted); color: var(--ink); }
   .chip-emissor {
     display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: var(--radius-pill);
@@ -1192,14 +1193,16 @@
             </div>
 
             <div id="mxPendPanel" class="import-panel hidden">
-              <p class="sync-help">Texto pronto para o e-mail de pendências: só <strong>navio, DUE e data de averbação</strong> (sem RGDE) das DUEs que ainda aguardam invoice. Confira, copie e cole no e-mail.</p>
+              <p class="sync-help">E-mail de pendências no modelo de record keeping: só <strong>navio, DUE, embarque, averbação, dias da averbação e farol</strong> (sem RGDE), das DUEs que ainda aguardam invoice. Confira, clique em <strong>Copiar para o e-mail</strong> e cole direto no corpo do e-mail — a tabela vai formatada.</p>
               <p id="mxPendResumo" class="sync-help" style="font-weight:600;"></p>
-              <textarea id="mxPendTexto" rows="14" spellcheck="false"></textarea>
+              <p class="sync-help" style="margin:0;"><strong>Assunto sugerido:</strong> <span id="mxPendAssunto"></span></p>
+              <div id="mxPendPreview" class="mx-pend-preview"></div>
               <div class="form-actions">
-                <button id="mxPendCopiarBtn" type="button" class="btn btn-primary">Copiar texto</button>
+                <button id="mxPendCopiarBtn" type="button" class="btn btn-primary">Copiar para o e-mail</button>
                 <button id="mxPendCsvBtn" type="button" class="btn btn-secondary">Baixar CSV</button>
                 <button id="mxPendFecharBtn" type="button" class="btn btn-text">Fechar</button>
               </div>
+            </div>
             </div>
 
             <div id="mxUpdatePanel" class="import-panel hidden">
@@ -5302,49 +5305,78 @@
   el.mxOnlyFarol.addEventListener('change', function () { mxFilters.onlyFarol = this.checked; renderMxNavios(); });
   el.mxExportBtn.addEventListener('click', mxExportCsv);
 
-  // E-mail de pendências: só o que o cliente precisa ver para cobrar a invoice.
-  // Entram as DUEs que aguardam invoice (com ou sem outros documentos); o RGDE
-  // (REF) não vai. O texto sai agrupado por navio, com a averbação de cada DUE.
+  // E-mail de pendências (modelo "PENDENCIAS RECORD KEEPING"): tabela com
+  // NAVIO, DUE, EMBARQUE, AVERBAÇÃO, DIAS DA AVERBAÇ. e FAROL. Entram as DUEs
+  // que aguardam invoice (com ou sem outros documentos); o RGDE (REF) não vai.
+  // Ordem do modelo: mais dias de averbação primeiro.
   function mxPendLinhas() {
-    return mxSortedNavios().filter(function (r) {
+    var rows = mxSortedNavios().filter(function (r) {
       return r.status === MX_STATUS_SEM_INV || r.status === MX_STATUS_SEM_INV_DOCS;
+    }).map(function (r) {
+      var dias = r.averbacao ? diasDesde(r.averbacao) : null;
+      return { navio: r.navio, due: r.due, embarque: r.embarque ? formatBR(r.embarque) : '',
+        averbacao: r.averbacao ? formatBR(r.averbacao) : '', dias: dias,
+        vermelho: dias !== null && dias >= MX_FAROL_DIAS };
     });
+    rows.sort(function (a, b) {
+      return ((b.dias === null ? -1 : b.dias) - (a.dias === null ? -1 : a.dias)) ||
+        a.navio.localeCompare(b.navio, 'pt-BR') || a.due.localeCompare(b.due);
+    });
+    return rows;
   }
 
-  function mxPendTexto() {
-    var rows = mxPendLinhas();
-    var grupos = [];
-    var porNavio = {};
-    rows.forEach(function (r) {
-      var g = porNavio[r.navio];
-      if (!g) { g = porNavio[r.navio] = { navio: r.navio, dues: [] }; grupos.push(g); }
-      g.dues.push(r);
-    });
-    grupos.forEach(function (g) {
-      g.dues.sort(function (a, b) { return String(a.averbacao || '9999').localeCompare(String(b.averbacao || '9999')) || a.due.localeCompare(b.due); });
-    });
+  function mxPendSaudacao() {
     var hora = new Date().getHours();
-    var saudacao = hora < 12 ? 'Bom dia' : (hora < 18 ? 'Boa tarde' : 'Boa noite');
-    var txt = saudacao + ',\n\n' +
-      'Seguem as DUEs que continuam aguardando invoice para o envio da documentação:\n';
-    grupos.forEach(function (g) {
-      txt += '\n' + g.navio + '\n';
-      g.dues.forEach(function (r) {
-        txt += '- DUE ' + r.due + ' - averbação: ' + (r.averbacao ? formatBR(r.averbacao) : 'a confirmar') + '\n';
-      });
+    return hora < 12 ? 'Bom dia' : (hora < 18 ? 'Boa tarde' : 'Boa noite');
+  }
+
+  var MX_PEND_ASSUNTO = 'PENDENCIAS RECORD KEEPING';
+  var MX_PEND_COLS = ['NAVIO', 'DUE', 'EMBARQUE', 'AVERBAÇÃO', 'DIAS DA AVERBAÇ.', 'FAROL'];
+
+  function mxPendHtml(rows) {
+    var cell = 'border:1px solid #9a9a9a;padding:3px 6px;font-family:Arial,Helvetica,sans-serif;font-size:12px;';
+    var h = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;">' +
+      '<p>' + mxPendSaudacao() + ', pessoal!</p>' +
+      '<p>Passando para atualizar as pendências de record keeping.</p>' +
+      '<p>Segue abaixo a relação atualizada:</p>' +
+      '<table style="border-collapse:collapse;border:1px solid #9a9a9a;"><thead><tr>' +
+      MX_PEND_COLS.map(function (c) { return '<th style="' + cell + 'text-align:left;background:#f2f2f2;">' + c + '</th>'; }).join('') +
+      '</tr></thead><tbody>';
+    rows.forEach(function (r) {
+      h += '<tr>' +
+        '<td style="' + cell + '">' + escapeHtml(r.navio) + '</td>' +
+        '<td style="' + cell + '">' + escapeHtml(r.due) + '</td>' +
+        '<td style="' + cell + '">' + escapeHtml(r.embarque) + '</td>' +
+        '<td style="' + cell + '">' + escapeHtml(r.averbacao) + '</td>' +
+        '<td style="' + cell + 'text-align:center;">' + (r.dias === null ? '' : r.dias) + '</td>' +
+        '<td style="' + cell + 'text-align:center;font-size:16px;line-height:1;color:' + (r.dias === null ? '#999' : (r.vermelho ? '#d92d20' : '#16a34a')) + ';">' + (r.dias === null ? '' : '&#9679;') + '</td>' +
+        '</tr>';
     });
-    txt += '\nPoderiam, por gentileza, nos enviar as invoices pendentes? Assim que chegarem, enviamos a documentação.\n\n' +
-      'Qualquer dúvida, estou à disposição.\n\nAtenciosamente,\n';
-    return { texto: txt, linhas: rows.length, navios: grupos.length };
+    return h + '</tbody></table><p>Atenciosamente,</p></div>';
+  }
+
+  // Versão em texto puro (colunas separadas por tabulação: cola bem no Excel).
+  function mxPendTexto(rows) {
+    var t = mxPendSaudacao() + ', pessoal!\n\nPassando para atualizar as pendências de record keeping.\n\nSegue abaixo a relação atualizada:\n\n' +
+      MX_PEND_COLS.join('\t') + '\n';
+    rows.forEach(function (r) {
+      t += [r.navio, r.due, r.embarque, r.averbacao, r.dias === null ? '' : r.dias,
+        r.dias === null ? '' : (r.vermelho ? 'VERMELHO' : 'VERDE')].join('\t') + '\n';
+    });
+    return t + '\nAtenciosamente,\n';
   }
 
   function mxPendAbrir() {
-    var r = mxPendTexto();
+    var rows = mxPendLinhas();
+    var navios = {};
+    rows.forEach(function (r) { navios[r.navio] = 1; });
+    var verm = rows.filter(function (r) { return r.vermelho; }).length;
     el.mxUpdatePanel.classList.add('hidden');
-    document.getElementById('mxPendTexto').value = r.linhas ? r.texto : '';
-    document.getElementById('mxPendResumo').textContent = r.linhas
-      ? r.linhas + ' DUE(s) em ' + r.navios + ' navio(s) aguardando invoice.'
+    document.getElementById('mxPendResumo').textContent = rows.length
+      ? rows.length + ' DUE(s) em ' + Object.keys(navios).length + ' navio(s) aguardando invoice · ' + verm + ' no farol vermelho (' + MX_FAROL_DIAS + '+ dias da averbação).'
       : 'Nenhuma DUE aguardando invoice agora.';
+    document.getElementById('mxPendAssunto').textContent = MX_PEND_ASSUNTO;
+    document.getElementById('mxPendPreview').innerHTML = rows.length ? mxPendHtml(rows) : '';
     document.getElementById('mxPendPanel').classList.remove('hidden');
   }
 
@@ -5353,26 +5385,40 @@
     document.getElementById('mxPendPanel').classList.add('hidden');
   });
   document.getElementById('mxPendCopiarBtn').addEventListener('click', function () {
-    var ta = document.getElementById('mxPendTexto');
-    if (!ta.value) { toast('Não há pendências para copiar.', true); return; }
-    function ok() { toast('Texto copiado. É só colar no e-mail.'); }
+    var rows = mxPendLinhas();
+    if (!rows.length) { toast('Não há pendências para copiar.', true); return; }
+    var html = mxPendHtml(rows);
+    var texto = mxPendTexto(rows);
+    function ok() { toast('Copiado. É só colar no corpo do e-mail.'); }
     function fallback() {
-      ta.focus(); ta.select();
-      try { document.execCommand('copy') ? ok() : toast('Não foi possível copiar. Selecione e copie manualmente.', true); }
-      catch (e) { toast('Não foi possível copiar. Selecione e copie manualmente.', true); }
+      // Sem permissão para a área de transferência rica: seleciona a prévia
+      // e copia pelo caminho antigo, que também leva a tabela formatada.
+      var box = document.getElementById('mxPendPreview');
+      var range = document.createRange();
+      range.selectNodeContents(box);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      var done = false;
+      try { done = document.execCommand('copy'); } catch (e) {}
+      sel.removeAllRanges();
+      if (done) ok(); else toast('Não foi possível copiar. Selecione a tabela e copie com Ctrl+C.', true);
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(ta.value).then(ok).catch(fallback);
+    if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
+      navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([texto], { type: 'text/plain' }),
+      })]).then(ok).catch(fallback);
     } else { fallback(); }
   });
   document.getElementById('mxPendCsvBtn').addEventListener('click', function () {
     var rows = mxPendLinhas();
     if (!rows.length) { toast('Não há pendências para exportar.', true); return; }
-    var lines = [['NAVIO', 'DUE', 'AVERBACAO'].map(csvEscape).join(';')];
+    var lines = [['NAVIO', 'DUE', 'EMBARQUE', 'AVERBACAO', 'DIAS DA AVERBAC.', 'FAROL'].map(csvEscape).join(';')];
     rows.forEach(function (r) {
-      lines.push([r.navio, r.due, r.averbacao ? formatBR(r.averbacao) : ''].map(csvEscape).join(';'));
+      lines.push([r.navio, r.due, r.embarque, r.averbacao, r.dias === null ? '' : r.dias,
+        r.dias === null ? '' : (r.vermelho ? 'VERMELHO' : 'VERDE')].map(csvEscape).join(';'));
     });
-    downloadCsv(lines, 'pendencias-invoice_' + todayISO() + '.csv');
+    downloadCsv(lines, 'pendencias-record-keeping_' + todayISO() + '.csv');
   });
   el.mxXlsxBtn.addEventListener('click', mxExportXlsx);
 
