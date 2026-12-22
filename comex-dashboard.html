@@ -809,7 +809,7 @@
 
       </div>
 
-      <!-- Coluna larga: em aberto, relatório e rendimento -->
+      <!-- Coluna larga: em aberto, rendimento e relatório -->
       <div class="stack">
 
       <!-- Em aberto agora: ao lado do cadastro, na coluna larga -->
@@ -824,6 +824,36 @@
         <div id="openBody" class="open-body"></div>
       </div>
 
+
+        <!-- 4. Módulo de rendimento comparado -->
+        <section class="card">
+          <div class="card-head">
+            <button type="button" class="section-toggle" data-toggle="yield" aria-expanded="false">
+              <svg class="chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+              <h2 class="section-title" style="margin:0;">Rendimento comparado</h2>
+            </button>
+            <span id="yieldBadge"></span>
+          </div>
+          <div id="yieldWrap" class="card-body-wrap">
+            <div class="card-body-inner">
+              <div class="yield-summary">
+                <div class="yield-tile">
+                  <p>Concluídos — semana anterior</p>
+                  <p id="totalPrev" class="num">0</p>
+                </div>
+                <div class="yield-tile is-current">
+                  <p>Concluídos — semana atual</p>
+                  <p id="totalCur" class="num">0</p>
+                </div>
+              </div>
+              <div class="bar-legend">
+                <span><span class="sw" style="background:var(--muted-2)"></span>Semana anterior</span>
+                <span><span class="sw" style="background:var(--accent)"></span>Semana atual</span>
+              </div>
+              <div id="yieldChart" class="bar-chart"></div>
+            </div>
+          </div>
+        </section>
 
         <!-- 3. Relatório (semanal / mensal) -->
         <section class="card">
@@ -914,36 +944,6 @@
                   </button>
                 </div>
               </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 4. Módulo de rendimento comparado -->
-        <section class="card">
-          <div class="card-head">
-            <button type="button" class="section-toggle" data-toggle="yield" aria-expanded="false">
-              <svg class="chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-              <h2 class="section-title" style="margin:0;">Rendimento comparado</h2>
-            </button>
-            <span id="yieldBadge"></span>
-          </div>
-          <div id="yieldWrap" class="card-body-wrap">
-            <div class="card-body-inner">
-              <div class="yield-summary">
-                <div class="yield-tile">
-                  <p>Concluídos — semana anterior</p>
-                  <p id="totalPrev" class="num">0</p>
-                </div>
-                <div class="yield-tile is-current">
-                  <p>Concluídos — semana atual</p>
-                  <p id="totalCur" class="num">0</p>
-                </div>
-              </div>
-              <div class="bar-legend">
-                <span><span class="sw" style="background:var(--muted-2)"></span>Semana anterior</span>
-                <span><span class="sw" style="background:var(--accent)"></span>Semana atual</span>
-              </div>
-              <div id="yieldChart" class="bar-chart"></div>
             </div>
           </div>
         </section>
