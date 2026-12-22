@@ -1388,6 +1388,7 @@
                 <li><strong>Porto</strong> é do navio: vale para todas as DUEs dele. Vem preenchido quando o follow-up traz a coluna PORTO (ou TERMINAL); enquanto a planilha não tiver essa coluna, <strong>clique no porto</strong> (ou no "+ porto") e digite — dá para corrigir do mesmo jeito. Fica guardado só o nome: digitar "Porto de Rio Grande" aparece como <strong>Rio Grande</strong>.</li>
                 <li>A ordem segue o <strong>tempo de espera</strong>: o navio parado há mais tempo fica no topo. Empate volta para a quantidade de DUEs.</li>
                 <li><strong>"AGUARDANDO INV"</strong> = só falta a invoice. <strong>"AGUARDANDO INV + DOCS"</strong> = falta a invoice e pelo menos mais um documento (CO, LPCO, CS, NF) — passe o mouse no status para ver a explicação.</li>
+                <li><strong>Status</strong> é do navio: mudar em um RGDE muda em <strong>todos</strong> os RGDEs daquele navio que estão em aberto.</li>
                 <li>O status tem lista fixa, para evitar variação de escrita ("TEM  INV" vs "TEM INV").</li>
               </ul>
             </div>
@@ -5433,15 +5434,25 @@
     var id = sel.getAttribute('data-mxstatus');
     var row = mexico.rows.filter(function (r) { return r.id === id; })[0];
     if (!row) return;
-    row.status = sel.value;
-    // Mexeu no status = já conferiu: o fundo amarelo ("nova nesta rodada")
-    // sai e a nota automática de confirmação também.
-    if (row.nova) {
-      row.nova = 0;
-      if (/^NOVA - /.test(String(row.obs || ''))) row.obs = '';
-    }
-    row.updatedAt = Date.now();
+    // O status é do navio: marcar em um RGDE vale para todos os RGDEs dele que
+    // ainda estão em aberto. Os que já foram para Enviados não mudam.
+    var novo = sel.value;
+    var stamp = Date.now();
+    var n = 0;
+    mexico.rows.forEach(function (r) {
+      if (r.navio !== row.navio || r.lista === 'enviados') return;
+      r.status = novo;
+      // Mexeu no status = já conferiu: o fundo amarelo ("nova nesta rodada")
+      // sai e a nota automática de confirmação também.
+      if (r.nova) {
+        r.nova = 0;
+        if (/^NOVA - /.test(String(r.obs || ''))) r.obs = '';
+      }
+      r.updatedAt = stamp;
+      n++;
+    });
     saveAndRenderMexico();
+    if (n > 1) toast(row.navio + ': status aplicado aos ' + n + ' RGDEs.');
   });
 
   // Excluir é diferente de enviar: a DUE sai da base porque nunca deveria
