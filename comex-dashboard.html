@@ -172,7 +172,7 @@
 
   .cat-stripe { display: none; }
 
-  .container { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+  .container { max-width: 1344px; margin: 0 auto; padding: 0 16px; }
   @media (min-width: 640px) { .container { padding: 0 24px; } }
   @media (min-width: 1024px) { .container { padding: 0 32px; } }
 
@@ -181,25 +181,36 @@
     -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
     border-bottom: 1px solid var(--border);
   }
-  .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 0; }
+  .header-inner { display: flex; align-items: center; gap: 0 28px; flex-wrap: wrap; padding-top: 10px; }
   .brand { display: flex; align-items: center; gap: 11px; }
   .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .brand-mark svg { width: 19px; height: 19px; }
   .brand-text h1 { font-size: 16px; font-weight: 600; margin: 0; line-height: 1.2; letter-spacing: -0.015em; }
   .brand-text p { font-size: 12px; color: var(--header-muted); margin: 2px 0 0; letter-spacing: -0.006em; }
-  .header-meta { text-align: right; }
+  .header-meta { text-align: right; margin-left: auto; padding-bottom: 10px; }
+  .brand, .header-inner > .header-icon-btn { margin-bottom: 10px; }
 
-  .app-nav { display: flex; gap: 4px; padding-bottom: 2px; }
+  .app-nav { display: flex; gap: 24px; align-self: stretch; }
   .nav-tab {
-    border: none; background: transparent; padding: 9px 2px; margin-right: 18px;
-    font-size: 14px; font-weight: 500; color: var(--header-muted); cursor: pointer;
+    border: none; background: transparent; padding: 2px 2px 10px; white-space: nowrap;
+    font: inherit; font-size: 14px; font-weight: 500; color: var(--header-muted); cursor: pointer;
     border-bottom: 2px solid transparent; transition: color .15s var(--ease), border-color .15s var(--ease);
   }
   .nav-tab:hover { color: var(--header-ink); }
   .nav-tab.active { color: var(--header-ink); border-bottom-color: var(--accent); font-weight: 600; }
   .nav-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: 4px; }
-  .header-meta p:first-child { font-size: 13px; font-weight: 500; margin: 0; text-transform: capitalize; }
+  .header-meta p:first-child { font-size: 13px; font-weight: 500; margin: 0; }
+  .header-meta p:first-child::first-letter { text-transform: uppercase; }
   .header-meta p:last-child { font-size: 11.5px; color: var(--header-muted); margin: 2px 0 0; }
+
+  @media (max-width: 1023px) {
+    .app-nav { order: 3; width: 100%; justify-content: space-between; gap: 12px; overflow-x: auto; }
+    .nav-tab { padding: 8px 2px; }
+  }
+  @media (max-width: 639px) {
+    .header-meta { display: none; }
+    .header-inner > .header-icon-btn { margin-left: auto; }
+  }
 
   .header-icon-btn {
     position: relative; background: transparent; border: none; color: var(--header-muted); cursor: pointer;
@@ -240,7 +251,7 @@
   .alert-banner .btn-text { color: var(--warn); }
   .alert-banner .btn-text:hover { background: rgba(0, 0, 0, .08); }
 
-  main.page { padding: 28px 0 56px; display: flex; flex-direction: column; gap: 28px; }
+  main.page { padding-top: 24px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 28px; }
 
   .section-title {
     font-size: 17px; font-weight: 600; letter-spacing: -0.011em;
@@ -249,9 +260,18 @@
 
   @keyframes fade-up { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-  .layout-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  .layout-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   @media (min-width: 1024px) { .layout-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; } }
-  .stack { display: flex; flex-direction: column; gap: 20px; }
+  .stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  /* Numa coluna só (celular), as duas pilhas se desfazem e a ordem passa a ser
+     a do uso: cadastrar, ver o que está aberto, importar, relatórios. */
+  @media (max-width: 1023px) {
+    .stack { display: contents; }
+    .layout-grid > .stack > * { order: 5; min-width: 0; }
+    .layout-grid > .stack > .ord-1 { order: 1; }
+    .layout-grid > .stack > .ord-2 { order: 2; }
+    .layout-grid > .stack > .ord-3 { order: 3; }
+  }
 
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 22px; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -264,9 +284,10 @@
   .section-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
   .section-toggle:hover .section-title { color: var(--accent); }
 
-  .card-body-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
+  .card-body-wrap { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
   .card-body-wrap.expanded { grid-template-rows: 1fr; }
   .card-body-wrap > .card-body-inner { overflow: hidden; min-height: 0; }
+  .card-body-inner > :first-child { margin-top: 12px; }
 
   .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
   .field:last-of-type { margin-bottom: 0; }
@@ -303,7 +324,8 @@
   .btn-text { background: transparent; color: var(--accent); padding: 10px 10px; border-radius: var(--radius-sm); }
   .btn-text:hover { background: var(--accent-soft); }
   .form-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-  .form-actions .btn-primary { flex: 1; }
+  .form-actions { flex-wrap: wrap; }
+  #entryForm .btn-primary { flex: 1; }
   .hidden { display: none !important; }
 
   .badge {
@@ -361,7 +383,7 @@
     text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600;
     color: var(--muted-2); padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
   }
-  table.ledger td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.ledger td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   table.ledger tbody tr { transition: background-color .1s var(--ease); animation: fade-up .3s var(--ease) both; }
   table.ledger tbody tr:hover { background: var(--panel-muted); }
   table.ledger tbody tr:last-child td { border-bottom: none; }
@@ -385,6 +407,15 @@
   .filters-bar select, .filters-bar input[type="date"] { width: auto; padding: 8px 10px; font-size: 13px; }
   .filters-bar input[type="text"] { flex: 1; min-width: 180px; padding: 8px 10px; font-size: 13px; }
 
+  .filters-bar { align-items: center; }
+  .filter-date { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+  .list-bar { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; min-height: 34px; margin-bottom: 6px; }
+  .list-count { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .list-bar .btn { padding: 6px 10px; font-size: 12.5px; }
+  .btn-danger-text { color: var(--danger); margin-left: auto; }
+  .btn-danger-text:hover { background: var(--danger-bg); }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
   .period-label { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; font-variant-numeric: tabular-nums; }
 
   .period-tabs { display: inline-flex; background: var(--panel-muted); border-radius: var(--radius-pill); padding: 3px; gap: 2px; margin-bottom: 16px; }
@@ -394,6 +425,9 @@
   .period-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .period-panel.hidden { display: none; }
   .panel-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .panel-head > select { width: auto; max-width: 100%; }
+  .period-tabs + .view-tabs { margin-left: 8px; }
+  @media (max-width: 639px) { .period-tabs + .view-tabs { margin-left: 0; } }
 
   .view-tabs { display: inline-flex; gap: 4px; margin-bottom: 16px; }
   .view-tab { border: 1px solid var(--border); background: transparent; padding: 5px 12px; border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 500; color: var(--muted); cursor: pointer; transition: background .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease); }
@@ -406,7 +440,6 @@
     font-variant-numeric: tabular-nums; margin: 0;
   }
 
-  .mx-head-count { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mx-panel { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
   @media (min-width: 720px) { .mx-panel { grid-template-columns: repeat(3, 1fr); } }
   @media (min-width: 1100px) { .mx-panel { grid-template-columns: repeat(6, 1fr); } }
@@ -436,6 +469,8 @@
     font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
     color: var(--muted); margin: 0 0 10px;
   }
+  .open-body.is-single { grid-template-columns: 1fr; gap: 12px; }
+  .open-body.is-single .open-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
   .open-list { display: flex; flex-direction: column; gap: 6px; }
   .open-item {
     display: flex; align-items: center; gap: 10px; padding: 9px 11px;
@@ -457,7 +492,8 @@
   .open-more { margin-top: 8px; }
   @media (max-width: 560px) { .open-panel { padding: 16px; } }
 
-  .mx-pane { margin-top: 16px; }
+  .mx-pane { margin-top: 2px; }
+  .mx-acao { margin: 0 0 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
   .mx-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
   .mx-check input { margin: 0; }
   .mx-table td { font-size: 13px; }
@@ -468,7 +504,20 @@
   .mx-due.mx-invalid { color: var(--danger); font-weight: 700; }
   .mx-ref { font-variant-numeric: tabular-nums; }
   .mx-ref.mx-dup { color: var(--mx-dup); font-weight: 700; }
-  .mx-status-sel { font-size: 12.5px; padding: 5px 8px; max-width: 210px; }
+  table.mx-table th, table.mx-table td { padding-left: 7px; padding-right: 7px; }
+  .mx-table .mx-navio { white-space: nowrap; }
+  .mx-table .truncate { max-width: 110px; }
+  /* largura do maior status ("AGUARDANDO INV + DOCS"), para nenhum sair cortado */
+  .mx-status-sel { font-size: 12.5px; padding: 5px 8px; width: 205px; }
+  /* No celular a tabela rola para o lado; o navio fica preso à esquerda para
+     não se perder de qual linha é cada dado. */
+  @media (max-width: 720px) {
+    .mx-table .mx-navio, .mx-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+    .mx-table .mx-navio { white-space: normal; min-width: 118px; }
+    .mx-table tr.mx-nova td.mx-navio { background: linear-gradient(var(--mx-nova-bg), var(--mx-nova-bg)), var(--panel); }
+    .mx-tabs { display: flex; overflow-x: auto; }
+    .mx-tabs .mx-tab { flex: 1; padding: 7px 10px; white-space: nowrap; }
+  }
   .mx-status-falta { color: var(--danger); font-weight: 600; }
   .mx-esp { white-space: nowrap; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mx-esp.mx-esp-1 { color: var(--warn); font-weight: 600; }
@@ -490,6 +539,14 @@
   .mx-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   .mx-summary .badge { font-size: 12px; }
 
+  .tutorial-index { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; }
+  .tutorial-index button {
+    font: inherit; font-size: 12.5px; font-weight: 500; color: var(--muted); background: var(--panel-muted);
+    border: 0; border-radius: var(--radius-pill); padding: 6px 12px; cursor: pointer;
+  }
+  .tutorial-index button:hover { color: var(--accent); background: var(--accent-soft); }
+  #viewTutorial .tutorial-topic { scroll-margin-top: 110px; }
+  #viewTutorial .tutorial-topic > p, #viewTutorial .tutorial-topic > ol, #viewTutorial .tutorial-topic > ul { max-width: 860px; }
   .tutorial-topic { margin-bottom: 30px; }
   .tutorial-topic:last-child { margin-bottom: 0; }
   .tutorial-topic h3 { font-size: 15px; font-weight: 600; color: var(--ink); margin: 0 0 4px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
@@ -501,6 +558,12 @@
   .tutorial-tip { font-size: 12.5px; color: var(--muted); background: var(--panel-muted); border-radius: var(--radius-sm); padding: 10px 12px; margin: 12px 0 0; }
 
   .alert-banner-info { background: var(--accent-soft); color: var(--accent); }
+  .dados-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 1024px) { .dados-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .dados-grid .sync-help + .form-actions { margin-top: 14px; }
+  .dados-grid .section-title { margin-bottom: 6px; }
+  .tool-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tool-row .btn { padding: 8px 14px; font-size: 13px; }
   .lotes-bloco { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
   .lotes-titulo { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 0 0 2px; }
   .lote-item {
@@ -579,6 +642,13 @@
           <p>Rotina de Comércio Exterior</p>
         </div>
       </div>
+      <nav class="app-nav" aria-label="Seções">
+        <button type="button" class="nav-tab" data-view="dashboard">Dashboard</button>
+        <button type="button" class="nav-tab" data-view="historico">Histórico</button>
+        <button type="button" class="nav-tab" data-view="mexico">México</button>
+        <button type="button" class="nav-tab" data-view="dados">Dados</button>
+        <button type="button" class="nav-tab" data-view="tutorial">Tutorial</button>
+      </nav>
       <div class="header-meta">
         <p id="clockDate"></p>
         <p>Dados salvos localmente neste navegador</p>
@@ -588,13 +658,6 @@
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H2a2 2 0 010-4h.09A1.65 1.65 0 003.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H8a1.65 1.65 0 001-1.51V2a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V8c.16.6.6 1.14 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
       </button>
     </div>
-    <nav class="app-nav container" aria-label="Seções">
-      <button type="button" class="nav-tab" data-view="dashboard">Dashboard</button>
-      <button type="button" class="nav-tab" data-view="historico">Histórico</button>
-      <button type="button" class="nav-tab" data-view="mexico">México</button>
-      <button type="button" class="nav-tab" data-view="dados">Dados</button>
-      <button type="button" class="nav-tab" data-view="tutorial">Tutorial</button>
-    </nav>
   </header>
 
   <main class="page container">
@@ -621,7 +684,7 @@
       <div class="stack">
 
       <!-- Formulário de entrada -->
-      <section class="card">
+      <section class="card ord-1">
         <div class="card-head">
           <button type="button" class="section-toggle" data-toggle="entry" aria-expanded="true">
             <svg class="chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
@@ -676,59 +739,71 @@
                 <button id="cancelEditBtn" type="button" class="btn btn-text hidden">Cancelar</button>
               </div>
             </form>
-            <div id="lotesBloco" class="lotes-bloco hidden">
-              <p class="lotes-titulo">Lotes prontos</p>
-              <p class="sync-help" style="margin:0 0 12px;">Registros já preparados e publicados junto com o dashboard. Basta importar.</p>
-              <div id="lotesLista"></div>
-            </div>
-            <button id="importToggleBtn" type="button" class="btn btn-text" style="margin-top:12px;padding-left:0;">Importar em lote (JSON)</button>
-            <button id="colarToggleBtn" type="button" class="btn btn-text" style="margin-top:12px;padding-left:0;">Colar lista de faturamento (texto)</button>
-            <div id="colarPanel" class="import-panel hidden">
-              <p class="sync-help">Cole a lista do jeito que ela vem no e-mail: cabeçalho <strong>"Porto de ..."</strong>, "Quantificar e pagar boy", "Processo Pibernat / Ref. Cliente" e as linhas de RGDE + navio. O porto do cabeçalho vale para as linhas <strong>abaixo</strong> dele, intervalos como <em>RGDE2619321-23</em> são abertos em um registro cada, e o que não for linha de processo é ignorado.</p>
-              <div class="field">
-                <label for="colarText">Lista (texto)</label>
-                <textarea id="colarText" rows="8" placeholder="Porto de Rio Grande&#10;&#10;Quantificar e pagar boy&#10;&#10;Processo Pibernat            Ref. Cliente&#10;RGDE2619245            MV PATRICIA V&#10;RGDE2619307            MV PATRICIA V"></textarea>
-              </div>
-              <div class="field-row">
-                <div class="field">
-                  <label for="colarCategoria">Categoria</label>
-                  <select id="colarCategoria"></select>
-                </div>
-                <div class="field">
-                  <label for="colarData">Data</label>
-                  <input id="colarData" type="date" />
-                </div>
-                <div class="field">
-                  <label for="colarStatus">Status</label>
-                  <select id="colarStatus">
-                    <option value="Concluído">Concluído</option>
-                    <option value="Pendente">Pendente</option>
-                  </select>
-                </div>
-              </div>
-              <div class="form-actions">
-                <button id="colarPreviewBtn" type="button" class="btn btn-primary">Conferir prévia</button>
-                <button id="colarCancelBtn" type="button" class="btn btn-text">Cancelar</button>
-              </div>
-              <div id="colarPreview" class="mx-preview hidden"></div>
-            </div>
-            <div id="importPanel" class="import-panel hidden">
-              <p class="sync-help">Cole abaixo uma lista de registros em formato JSON (cada item com categoria, número do processo, data, status e observações — no CO, também o emissor ACS ou FIEP) para adicionar vários de uma vez.</p>
-              <div class="field">
-                <label for="importText">Registros (JSON)</label>
-                <textarea id="importText" rows="6" placeholder='[{"categoria":"fcomex","numeroProcesso":"...","data":"2026-07-23","status":"Concluído","observacoes":"..."}]'></textarea>
-              </div>
-              <div class="form-actions">
-                <button id="importBtn" type="button" class="btn btn-primary">Importar registros</button>
-                <button id="importCancelBtn" type="button" class="btn btn-text">Cancelar</button>
-              </div>
-            </div>
           </div>
         </div>
       </section>
 
-      <!-- Em aberto agora: logo abaixo do cadastro -->
-      <div class="open-panel">
+      <!-- Entrada de vários registros de uma vez -->
+      <section class="card ord-3">
+        <h2 class="section-title" style="margin:0;">Importar vários de uma vez</h2>
+        <div class="tool-row">
+          <button id="colarToggleBtn" type="button" class="btn btn-secondary">Colar lista de faturamento</button>
+          <button id="importToggleBtn" type="button" class="btn btn-secondary">Importar JSON</button>
+        </div>
+        <div id="colarPanel" class="import-panel hidden">
+          <p class="sync-help">Cole a lista do jeito que ela vem no e-mail: cabeçalho <strong>"Porto de ..."</strong>, "Quantificar e pagar boy", "Processo Pibernat / Ref. Cliente" e as linhas de RGDE + navio. O porto do cabeçalho vale para as linhas <strong>abaixo</strong> dele, intervalos como <em>RGDE2619321-23</em> são abertos em um registro cada, e o que não for linha de processo é ignorado.</p>
+          <div class="field">
+            <label for="colarText">Lista (texto)</label>
+            <textarea id="colarText" rows="8" placeholder="Porto de Rio Grande&#10;&#10;Quantificar e pagar boy&#10;&#10;Processo Pibernat            Ref. Cliente&#10;RGDE2619245            MV PATRICIA V&#10;RGDE2619307            MV PATRICIA V"></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="colarCategoria">Categoria</label>
+              <select id="colarCategoria"></select>
+            </div>
+            <div class="field">
+              <label for="colarData">Data</label>
+              <input id="colarData" type="date" />
+            </div>
+            <div class="field">
+              <label for="colarStatus">Status</label>
+              <select id="colarStatus">
+                <option value="Concluído">Concluído</option>
+                <option value="Pendente">Pendente</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button id="colarPreviewBtn" type="button" class="btn btn-primary">Conferir prévia</button>
+            <button id="colarCancelBtn" type="button" class="btn btn-text">Cancelar</button>
+          </div>
+          <div id="colarPreview" class="mx-preview hidden"></div>
+        </div>
+        <div id="importPanel" class="import-panel hidden">
+          <p class="sync-help">Cole abaixo uma lista de registros em formato JSON (cada item com categoria, número do processo, data, status e observações — no CO, também o emissor ACS ou FIEP) para adicionar vários de uma vez.</p>
+          <div class="field">
+            <label for="importText">Registros (JSON)</label>
+            <textarea id="importText" rows="6" placeholder='[{"categoria":"fcomex","numeroProcesso":"...","data":"2026-07-23","status":"Concluído","observacoes":"..."}]'></textarea>
+          </div>
+          <div class="form-actions">
+            <button id="importBtn" type="button" class="btn btn-primary">Importar registros</button>
+            <button id="importCancelBtn" type="button" class="btn btn-text">Cancelar</button>
+          </div>
+        </div>
+        <div id="lotesBloco" class="lotes-bloco hidden">
+          <p class="lotes-titulo">Lotes prontos</p>
+          <p class="sync-help" style="margin:0 0 12px;">Registros já preparados e publicados junto com o dashboard. Basta importar.</p>
+          <div id="lotesLista"></div>
+        </div>
+      </section>
+
+      </div>
+
+      <!-- Coluna larga: em aberto, relatório e rendimento -->
+      <div class="stack">
+
+      <!-- Em aberto agora: ao lado do cadastro, na coluna larga -->
+      <div class="open-panel ord-2">
         <div class="open-head">
           <div>
             <h2 class="section-title" style="margin:0;">Em aberto agora</h2>
@@ -740,40 +815,6 @@
         <div id="openBody" class="open-body"></div>
       </div>
 
-      </div>
-
-      <!-- Coluna direita: Rendimento + Relatório semanal -->
-      <div class="stack">
-
-        <!-- 4. Módulo de rendimento comparado -->
-        <section class="card">
-          <div class="card-head">
-            <button type="button" class="section-toggle" data-toggle="yield" aria-expanded="false">
-              <svg class="chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-              <h2 class="section-title" style="margin:0;">Rendimento comparado (semana atual x anterior)</h2>
-            </button>
-            <span id="yieldBadge"></span>
-          </div>
-          <div id="yieldWrap" class="card-body-wrap">
-            <div class="card-body-inner">
-              <div class="yield-summary">
-                <div class="yield-tile">
-                  <p>Concluídos — semana anterior</p>
-                  <p id="totalPrev" class="num">0</p>
-                </div>
-                <div class="yield-tile is-current">
-                  <p>Concluídos — semana atual</p>
-                  <p id="totalCur" class="num">0</p>
-                </div>
-              </div>
-              <div class="bar-legend">
-                <span><span class="sw" style="background:var(--muted-2)"></span>Semana anterior</span>
-                <span><span class="sw" style="background:var(--accent)"></span>Semana atual</span>
-              </div>
-              <div id="yieldChart" class="bar-chart"></div>
-            </div>
-          </div>
-        </section>
 
         <!-- 3. Relatório (semanal / mensal) -->
         <section class="card">
@@ -867,6 +908,36 @@
             </div>
           </div>
         </section>
+
+        <!-- 4. Módulo de rendimento comparado -->
+        <section class="card">
+          <div class="card-head">
+            <button type="button" class="section-toggle" data-toggle="yield" aria-expanded="false">
+              <svg class="chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+              <h2 class="section-title" style="margin:0;">Rendimento comparado</h2>
+            </button>
+            <span id="yieldBadge"></span>
+          </div>
+          <div id="yieldWrap" class="card-body-wrap">
+            <div class="card-body-inner">
+              <div class="yield-summary">
+                <div class="yield-tile">
+                  <p>Concluídos — semana anterior</p>
+                  <p id="totalPrev" class="num">0</p>
+                </div>
+                <div class="yield-tile is-current">
+                  <p>Concluídos — semana atual</p>
+                  <p id="totalCur" class="num">0</p>
+                </div>
+              </div>
+              <div class="bar-legend">
+                <span><span class="sw" style="background:var(--muted-2)"></span>Semana anterior</span>
+                <span><span class="sw" style="background:var(--accent)"></span>Semana atual</span>
+              </div>
+              <div id="yieldChart" class="bar-chart"></div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -881,7 +952,7 @@
             <h2 class="section-title" style="margin:0;">Histórico de processos</h2>
             <p class="sync-help" style="margin:4px 0 0;">Todos os processos registrados, do maior número para o menor.</p>
           </div>
-          <span id="historyCount" style="font-size:12.5px;color:var(--muted);"></span>
+          <button id="exportHistBtn" type="button" class="btn btn-secondary">Exportar planilha</button>
         </div>
 
           <div class="filters-bar" style="margin-top:16px;">
@@ -893,13 +964,15 @@
               <option value="Pendente">Pendente</option>
               <option value="Concluído">Concluído</option>
             </select>
-            <input id="filterDe" type="date" title="De" />
-            <input id="filterAte" type="date" title="Até" />
+            <label class="filter-date">De <input id="filterDe" type="date" /></label>
+            <label class="filter-date">Até <input id="filterAte" type="date" /></label>
             <input id="filterBusca" type="text" placeholder="Buscar processo ou observação..." />
             <button id="filterHojeBtn" type="button" class="btn btn-text" title="Põe a data de hoje nos dois campos">Só hoje</button>
-            <button id="exportHistBtn" type="button" class="btn btn-secondary">Exportar planilha</button>
-            <button id="clearFiltersBtn" type="button" class="btn btn-text">Limpar filtros</button>
-            <button id="deleteFilteredBtn" type="button" class="btn btn-text" style="color:var(--danger);">Excluir filtrados</button>
+          </div>
+          <div class="list-bar">
+            <span id="historyCount" class="list-count"></span>
+            <button id="clearFiltersBtn" type="button" class="btn btn-text hidden">Limpar filtros</button>
+            <button id="deleteFilteredBtn" type="button" class="btn btn-text btn-danger-text">Excluir filtrados</button>
           </div>
 
           <div class="table-wrap">
@@ -923,53 +996,54 @@
     </div>
 
     <div id="viewDados" class="view hidden">
-      <section class="card">
-        <div class="card-head" style="margin-bottom:16px;">
-          <div>
-            <h2>Dados</h2>
-            <p class="sync-help" style="margin:4px 0 0;">Traga para este endereço tudo o que já existe: os lotes publicados e os seus registros de outro computador ou endereço.</p>
+      <div class="dados-grid">
+        <div class="stack">
+          <section class="card">
+            <h2 class="section-title">Backup</h2>
+            <p class="sync-help">Limpar cookies e dados do site apaga tudo o que o navegador guarda, inclusive este dashboard. Por isso, na primeira alteração de cada dia, ele baixa sozinho um arquivo <em>comex-backup_AAAA-MM-DD.json</em> para a pasta Downloads. Guarde esses arquivos em outro lugar (Drive, e-mail) para não perder junto com o computador.</p>
+            <div class="form-actions">
+              <button id="backupAgoraBtn" type="button" class="btn btn-primary">Fazer backup agora</button>
+            </div>
+            <label class="mx-check" style="margin-top:14px;"><input id="backupDiarioChk" type="checkbox" /> Baixar um backup por dia automaticamente</label>
+            <p id="backupStatus" class="sync-help" style="margin-top:8px;"></p>
+          </section>
+
+          <section class="card">
+            <h2 class="section-title">Importar todos os lotes publicados</h2>
+            <p class="sync-help">Importa de uma vez todos os lotes do site: aberturas, faturamentos e lançamentos de CE, do mais antigo para o mais novo. Quem já estiver lançado só é atualizado, nada duplica.</p>
+            <div class="form-actions">
+              <button id="dadosLotesBtn" type="button" class="btn btn-secondary">Importar todos os lotes</button>
+            </div>
+            <p id="dadosLotesStatus" class="sync-help" style="margin-top:8px;"></p>
+          </section>
+        </div>
+
+        <section class="card">
+          <h2 class="section-title">Restaurar ou trazer de outro computador</h2>
+          <p class="sync-help">Serve para voltar um backup depois de uma limpeza ou para trazer os registros de outro computador ou endereço. Registros, base do México, exclusões e lotes já importados vêm juntos, e o que já existe aqui é mesclado, não apagado.</p>
+          <div class="field" style="margin-top:16px;">
+            <label for="dadosArquivo">Arquivo de backup</label>
+            <input id="dadosArquivo" type="file" accept=".json,application/json,text/plain" />
           </div>
-        </div>
+          <div class="field">
+            <label for="dadosTexto">Ou cole o conteúdo aqui</label>
+            <textarea id="dadosTexto" rows="5" placeholder='{"formato":"comex-backup-v1", ...}'></textarea>
+          </div>
+          <div class="form-actions" style="margin-top:14px;">
+            <button id="dadosPreviewBtn" type="button" class="btn btn-primary">Conferir prévia</button>
+          </div>
+          <div id="dadosPreview" class="mx-preview hidden"></div>
 
-        <h3 style="margin:0 0 6px;font-size:15px;">1. Lote completo (tudo que já foi publicado)</h3>
-        <p class="sync-help">Importa de uma vez todos os lotes do site: aberturas, faturamentos e lançamentos de CE, do mais antigo para o mais novo. Quem já estiver lançado só é atualizado, nada duplica.</p>
-        <div class="form-actions">
-          <button id="dadosLotesBtn" type="button" class="btn btn-primary">Importar todos os lotes</button>
-        </div>
-        <p id="dadosLotesStatus" class="sync-help" style="margin-top:8px;"></p>
-
-        <hr style="border:0;border-top:1px solid var(--border);margin:22px 0;" />
-
-        <h3 style="margin:0 0 6px;font-size:15px;">Backup automático</h3>
-        <p class="sync-help">Limpar cookies e dados do site apaga tudo o que o navegador guarda — inclusive este dashboard. Por isso, na primeira alteração de cada dia, o dashboard baixa sozinho um arquivo <em>comex-backup_AAAA-MM-DD.json</em> para a pasta Downloads do navegador. Guarde esses arquivos em outro lugar (Drive, e-mail) para não perder junto com o computador.</p>
-        <div class="form-actions">
-          <button id="backupAgoraBtn" type="button" class="btn btn-primary">Fazer backup agora</button>
-        </div>
-        <label class="mx-check" style="margin-top:10px;"><input id="backupDiarioChk" type="checkbox" /> Baixar um backup por dia automaticamente</label>
-        <p id="backupStatus" class="sync-help" style="margin-top:8px;"></p>
-        <p class="sync-help">Para restaurar depois de uma limpeza: nesta aba, escolha o arquivo de backup em "Levar meus dados" (passo 2 abaixo) e confirme.</p>
-
-        <hr style="border:0;border-top:1px solid var(--border);margin:22px 0;" />
-
-        <h3 style="margin:0 0 6px;font-size:15px;">2. Levar meus dados de outro endereço</h3>
-        <p class="sync-help">No endereço onde estão os seus registros (por exemplo o do github.io), abra esta aba e clique em <strong>Exportar tudo</strong>. Depois, aqui, escolha o arquivo ou cole o conteúdo e confirme. Registros, base do México, exclusões e lotes já importados vêm juntos, e o que já existe aqui é mesclado, não apagado.</p>
-        <div class="form-actions">
-          <button id="dadosExportBtn" type="button" class="btn btn-secondary">Exportar tudo (arquivo)</button>
-          <button id="dadosCopyBtn" type="button" class="btn btn-text">Copiar tudo</button>
-        </div>
-        <div class="field" style="margin-top:16px;">
-          <label for="dadosArquivo">Arquivo de backup</label>
-          <input id="dadosArquivo" type="file" accept=".json,application/json,text/plain" />
-        </div>
-        <div class="field">
-          <label for="dadosTexto">Ou cole o conteúdo aqui</label>
-          <textarea id="dadosTexto" rows="5" placeholder='{"formato":"comex-backup-v1", ...}'></textarea>
-        </div>
-        <div class="form-actions">
-          <button id="dadosPreviewBtn" type="button" class="btn btn-primary">Conferir prévia</button>
-        </div>
-        <div id="dadosPreview" class="mx-preview hidden"></div>
-      </section>
+          <div class="lotes-bloco">
+            <p class="lotes-titulo">Levar os dados daqui para outro lugar</p>
+            <p class="sync-help">Baixe o arquivo (ou copie o conteúdo) aqui e, no outro computador ou endereço, abra esta mesma aba e use os campos acima.</p>
+            <div class="form-actions">
+              <button id="dadosExportBtn" type="button" class="btn btn-secondary">Exportar tudo (arquivo)</button>
+              <button id="dadosCopyBtn" type="button" class="btn btn-text">Copiar tudo</button>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
 
     <div id="viewTutorial" class="view hidden">
@@ -977,11 +1051,11 @@
         <div class="card-head" style="margin-bottom:16px;">
           <div>
             <h2 class="section-title" style="margin:0;">Tutorial de processos</h2>
-            <p class="sync-help" style="margin:4px 0 0;">Guia de referência dos fluxos operacionais.</p>
+            <p class="sync-help" style="margin:4px 0 0;">Guia de referência dos fluxos operacionais. Atualizado em 27/08/2026 com base no manual interno e nas fontes oficiais citadas.</p>
           </div>
         </div>
 
-          <p class="sync-help" style="margin:0 0 20px;">Guia de referência dos fluxos operacionais. Atualizado em 27/08/2026 com base no manual interno e nas fontes oficiais citadas.</p>
+          <nav id="tutorialIndex" class="tutorial-index" aria-label="Assuntos do tutorial"></nav>
 
           <div class="tutorial-topic">
             <h3>1. Sistemas do dia a dia</h3>
@@ -1166,11 +1240,47 @@
             <h2 class="section-title" style="margin:0;">México — follow-up de DUEs</h2>
             <p class="sync-help" style="margin:4px 0 0;">Controle da documentação por navio. A base veio da planilha e é atualizada colando o follow-up novo.</p>
           </div>
-          <span id="mxHeadCount" class="mx-head-count"></span>
+          <div class="head-actions">
+            <button id="mxUpdateBtn" type="button" class="btn btn-primary">Atualizar com novo follow-up</button>
+            <button id="mxPendBtn" type="button" class="btn btn-secondary">E-mail de pendências</button>
+            <button id="mxXlsxBtn" type="button" class="btn btn-secondary">Gerar planilha (Excel)</button>
+            <button id="mxExportBtn" type="button" class="btn btn-text">Exportar CSV</button>
+          </div>
         </div>
+        <!-- Painéis das ações do topo: ficam fora das abas, valem em qualquer uma -->
+        <div id="mxPendPanel" class="import-panel mx-acao hidden">
+          <p class="sync-help">E-mail de pendências no modelo de record keeping: só <strong>navio, DUE, embarque, averbação, dias da averbação e farol</strong> (sem RGDE), das DUEs que ainda aguardam invoice. Confira, clique em <strong>Copiar para o e-mail</strong> e cole direto no corpo do e-mail — a tabela vai formatada.</p>
+          <p id="mxPendResumo" class="sync-help" style="font-weight:600;"></p>
+          <p class="sync-help" style="margin:0;"><strong>Assunto sugerido:</strong> <span id="mxPendAssunto"></span></p>
+          <div id="mxPendPreview" class="mx-pend-preview"></div>
+          <div class="form-actions">
+            <button id="mxPendCopiarBtn" type="button" class="btn btn-primary">Copiar para o e-mail</button>
+            <button id="mxPendCsvBtn" type="button" class="btn btn-secondary">Baixar CSV</button>
+            <button id="mxPendFecharBtn" type="button" class="btn btn-text">Fechar</button>
+          </div>
+        </div>
+
+        <div id="mxUpdatePanel" class="import-panel mx-acao hidden">
+          <p class="sync-help">Cole abaixo o follow-up novo (CSV ou colado direto do Excel). O cruzamento é refeito automaticamente: marca as novas, move as enviadas, registra divergências e reordena. Só é aplicado depois que você conferir a prévia.</p>
+          <div id="mxFollowupsBloco" class="lotes-bloco hidden">
+            <p class="lotes-titulo">Follow-ups prontos</p>
+            <p class="sync-help" style="margin:0 0 12px;">Publicados junto com o dashboard. Carregam a planilha aqui para você conferir a prévia.</p>
+            <div id="mxFollowupsLista"></div>
+          </div>
+          <div class="field">
+            <label for="mxUpdateText">Follow-up novo</label>
+            <textarea id="mxUpdateText" rows="6" placeholder="NAVIO;REF. PIBERNAT;DUE&#10;MV AREOPAGUS;RGDE2616670;26BR0012246776&#10;..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button id="mxPreviewBtn" type="button" class="btn btn-primary">Conferir prévia</button>
+            <button id="mxUpdateCancelBtn" type="button" class="btn btn-text">Cancelar</button>
+          </div>
+          <div id="mxPreview" class="mx-preview hidden"></div>
+        </div>
+
         <div id="mxPanel" class="mx-panel"></div>
 
-          <div class="period-tabs" role="tablist" style="margin-top:18px;">
+          <div class="period-tabs mx-tabs" role="tablist" style="margin-top:18px;">
             <button type="button" class="mx-tab" data-mxtab="navios" role="tab">Navios</button>
             <button type="button" class="mx-tab" data-mxtab="enviados" role="tab">Enviados</button>
             <button type="button" class="mx-tab" data-mxtab="divergencias" role="tab">Divergências</button>
@@ -1185,41 +1295,10 @@
               <label class="mx-check"><input id="mxOnlyNovas" type="checkbox" /> Só novas</label>
               <label class="mx-check"><input id="mxOnlyAlerts" type="checkbox" /> Só com alerta</label>
               <label class="mx-check"><input id="mxOnlyFarol" type="checkbox" /> Só farol vermelho</label>
-              <button id="mxUpdateBtn" type="button" class="btn btn-primary">Atualizar com novo follow-up</button>
-              <button id="mxXlsxBtn" type="button" class="btn btn-secondary">Gerar planilha (Excel)</button>
-              <button id="mxExportBtn" type="button" class="btn btn-text">Exportar CSV</button>
-              <button id="mxPendBtn" type="button" class="btn btn-secondary">E-mail de pendências</button>
             </div>
-
-            <div id="mxPendPanel" class="import-panel hidden">
-              <p class="sync-help">E-mail de pendências no modelo de record keeping: só <strong>navio, DUE, embarque, averbação, dias da averbação e farol</strong> (sem RGDE), das DUEs que ainda aguardam invoice. Confira, clique em <strong>Copiar para o e-mail</strong> e cole direto no corpo do e-mail — a tabela vai formatada.</p>
-              <p id="mxPendResumo" class="sync-help" style="font-weight:600;"></p>
-              <p class="sync-help" style="margin:0;"><strong>Assunto sugerido:</strong> <span id="mxPendAssunto"></span></p>
-              <div id="mxPendPreview" class="mx-pend-preview"></div>
-              <div class="form-actions">
-                <button id="mxPendCopiarBtn" type="button" class="btn btn-primary">Copiar para o e-mail</button>
-                <button id="mxPendCsvBtn" type="button" class="btn btn-secondary">Baixar CSV</button>
-                <button id="mxPendFecharBtn" type="button" class="btn btn-text">Fechar</button>
-              </div>
-            </div>
-            </div>
-
-            <div id="mxUpdatePanel" class="import-panel hidden">
-              <p class="sync-help">Cole abaixo o follow-up novo (CSV ou colado direto do Excel). O cruzamento é refeito automaticamente: marca as novas, move as enviadas, registra divergências e reordena. Só é aplicado depois que você conferir a prévia.</p>
-              <div id="mxFollowupsBloco" class="lotes-bloco hidden">
-                <p class="lotes-titulo">Follow-ups prontos</p>
-                <p class="sync-help" style="margin:0 0 12px;">Publicados junto com o dashboard. Carregam a planilha aqui para você conferir a prévia.</p>
-                <div id="mxFollowupsLista"></div>
-              </div>
-              <div class="field">
-                <label for="mxUpdateText">Follow-up novo</label>
-                <textarea id="mxUpdateText" rows="6" placeholder="NAVIO;REF. PIBERNAT;DUE&#10;MV AREOPAGUS;RGDE2616670;26BR0012246776&#10;..."></textarea>
-              </div>
-              <div class="form-actions">
-                <button id="mxPreviewBtn" type="button" class="btn btn-primary">Conferir prévia</button>
-                <button id="mxUpdateCancelBtn" type="button" class="btn btn-text">Cancelar</button>
-              </div>
-              <div id="mxPreview" class="mx-preview hidden"></div>
+            <div class="list-bar">
+              <span id="mxHeadCount" class="list-count"></span>
+              <button id="mxClearBtn" type="button" class="btn btn-text hidden">Limpar filtros</button>
             </div>
 
             <div class="table-wrap">
@@ -1234,7 +1313,7 @@
                     <th class="num" title="Dias desde a averbação; farol vermelho a partir de 7 dias">Esperando</th>
                     <th title="Fim do processo da DUE — não quer dizer que foi enviado: a invoice ainda não chegou">Conclusão</th>
                     <th>Obs</th>
-                    <th class="num">Qtd DUEs</th>
+                    <th class="num" title="Quantas DUEs o navio tem em aberto">DUEs</th>
                     <th style="text-align:right;">Ações</th>
                   </tr>
                 </thead>
@@ -2295,6 +2374,7 @@
   // tempo — a informação que o chefe pergunta.
   // ---------------------------------------------------------------------
   var OPEN_LIST_LIMIT = 6;
+  var OPEN_LIST_LIMIT_UNICA = 12;
   var openShowAllMx = false;
   var openShowAllPend = false;
 
@@ -2356,11 +2436,17 @@
     if (!total) chips = ['<span class="badge badge-ok">Tudo que entrou já foi enviado</span>'];
     el.openSummary.innerHTML = chips.join('');
 
+    // Com só uma das listas preenchida, ela ocupa a largura toda e mostra mais
+    // itens; a outra vira uma linha de texto em vez de meia tela vazia.
+    var unica = !grupos.length || !pendentes.length;
+    var limite = unica ? OPEN_LIST_LIMIT_UNICA : OPEN_LIST_LIMIT;
+    el.openBody.classList.toggle('is-single', unica);
+
     var colMx;
     if (!grupos.length) {
       colMx = '<p class="open-empty">Nenhuma DUE aguardando documentação.</p>';
     } else {
-      var visiveis = openShowAllMx ? grupos : grupos.slice(0, OPEN_LIST_LIMIT);
+      var visiveis = openShowAllMx ? grupos : grupos.slice(0, limite);
       colMx = '<div class="open-list">' + visiveis.map(function (g) {
         return '<div class="open-item" style="--cat: var(--cat-mexico)">' +
           '<div class="open-item-main">' +
@@ -2371,7 +2457,7 @@
           '<button type="button" class="btn btn-text" style="padding:4px 8px;font-size:12px;" data-opennavio="' + escapeHtml(g.navio) + '">Abrir</button>' +
         '</div>';
       }).join('') + '</div>';
-      if (grupos.length > OPEN_LIST_LIMIT) {
+      if (grupos.length > limite) {
         colMx += '<div class="open-more"><button type="button" class="btn btn-text" data-openmore="mx">' +
           (openShowAllMx ? 'Mostrar menos' : 'Ver todos os ' + grupos.length + ' navios') + '</button></div>';
       }
@@ -2381,7 +2467,7 @@
     if (!pendentes.length) {
       colPend = '<p class="open-empty">Nenhum processo pendente no histórico.</p>';
     } else {
-      var visP = openShowAllPend ? pendentes : pendentes.slice(0, OPEN_LIST_LIMIT);
+      var visP = openShowAllPend ? pendentes : pendentes.slice(0, limite);
       colPend = '<div class="open-list">' + visP.map(function (t) {
         var cat = categoryById(t.categoria);
         return '<div class="open-item" style="--cat: var(--cat-' + (cat ? cat.id : 'granel') + ')">' +
@@ -2395,15 +2481,15 @@
           '<button type="button" class="icon-btn danger" data-opendelete="' + escapeHtml(t.id) + '" title="Excluir este registro">' + iconeLixeira() + '</button>' +
         '</div>';
       }).join('') + '</div>';
-      if (pendentes.length > OPEN_LIST_LIMIT) {
+      if (pendentes.length > limite) {
         colPend += '<div class="open-more"><button type="button" class="btn btn-text" data-openmore="pend">' +
           (openShowAllPend ? 'Mostrar menos' : 'Ver todos os ' + pendentes.length + ' pendentes') + '</button></div>';
       }
     }
 
-    el.openBody.innerHTML =
-      '<div><p class="open-col-title">México · aguardando documentação</p>' + colMx + '</div>' +
-      '<div><p class="open-col-title">Histórico · processos pendentes</p>' + colPend + '</div>';
+    var blocoMx = grupos.length ? '<div><p class="open-col-title">México · aguardando documentação</p>' + colMx + '</div>' : '<div>' + colMx + '</div>';
+    var blocoPend = pendentes.length ? '<div><p class="open-col-title">Histórico · processos pendentes</p>' + colPend + '</div>' : '<div>' + colPend + '</div>';
+    el.openBody.innerHTML = grupos.length ? blocoMx + blocoPend : blocoPend + blocoMx;
   }
 
   // ---------------------------------------------------------------------
@@ -2938,7 +3024,6 @@
       return '<div class="mx-stat"><div class="mx-stat-label">' + escapeHtml(s.label) + '</div>' +
         '<div class="mx-stat-value">' + s.value + '</div></div>';
     }).join('');
-    el.mxHeadCount.textContent = navios.length + ' DUE(s) em aberto · ' + Object.keys(counts).length + ' navio(s)';
   }
 
   function mxStatusTitleAttr(status) {
@@ -3050,6 +3135,12 @@
     var rows = mxFilteredNavios();
     var counts = mxCountByNavio(mxNavios());
     var refCounts = mxCountByRef(mxNavios());
+    var total = mxNavios().length;
+    var filtrando = mxFilters.status !== 'all' || !!mxFilters.busca || mxFilters.onlyNovas || mxFilters.onlyAlerts || mxFilters.onlyFarol;
+    el.mxHeadCount.textContent = filtrando
+      ? 'Mostrando ' + rows.length + ' de ' + total + ' DUE(s)'
+      : total + ' DUE(s) em aberto · ' + Object.keys(counts).length + ' navio(s)';
+    document.getElementById('mxClearBtn').classList.toggle('hidden', !filtrando);
     if (!rows.length) {
       var vazio = mxSeedIndisponivel && !mexico.rows.length
         ? 'Base inicial não carregada — abra o dashboard pelo endereço publicado, não como arquivo local.'
@@ -4161,6 +4252,11 @@
 
     el.historyCount.textContent = rows.length + ' registro(s)' +
       (totalPages > 1 ? ' · mostrando ' + (start + 1) + '–' + (start + pageRows.length) : '');
+    var filtrando = filters.categoria !== 'all' || filters.status !== 'all' || !!(filters.busca || filters.de || filters.ate);
+    el.clearFiltersBtn.classList.toggle('hidden', !filtrando);
+    // O botão diz quantos vão embora: sem filtro nenhum, são todos.
+    el.deleteFilteredBtn.classList.toggle('hidden', !rows.length);
+    el.deleteFilteredBtn.textContent = filtrando ? 'Excluir os ' + rows.length + ' filtrados' : 'Excluir todos os ' + rows.length;
     el.historyBody.innerHTML = pageRows.length ? pageRows.map(rowHtml).join('') :
       '<tr><td colspan="6" class="empty-row">Nenhum registro encontrado.</td></tr>';
 
@@ -5128,7 +5224,6 @@
 
   el.loteAlertBtn.addEventListener('click', function () {
     setView('dashboard');
-    setSectionExpanded('entry', true);
     setTimeout(function () {
       el.lotesBloco.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 80);
@@ -5192,7 +5287,26 @@
     }
   }
 
+  // Índice do tutorial montado a partir dos próprios títulos, para não ter uma
+  // segunda lista que alguém precise lembrar de atualizar.
+  function initTutorialIndex() {
+    var nav = document.getElementById('tutorialIndex');
+    var topicos = document.querySelectorAll('#viewTutorial .tutorial-topic');
+    for (var i = 0; i < topicos.length; i++) {
+      (function (topico) {
+        var h3 = topico.querySelector('h3');
+        if (!h3) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = h3.firstChild.textContent.trim();
+        btn.addEventListener('click', function () { topico.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        nav.appendChild(btn);
+      })(topicos[i]);
+    }
+  }
+
   function initMexico() {
+    initTutorialIndex();
     el.mxStatusFilter.innerHTML = '<option value="all">Todos os status</option>' +
       MX_STATUS_OPTIONS.map(function (s) { return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>'; }).join('');
 
@@ -5212,6 +5326,15 @@
   el.mxOnlyNovas.addEventListener('change', function () { mxFilters.onlyNovas = this.checked; renderMxNavios(); });
   el.mxOnlyAlerts.addEventListener('change', function () { mxFilters.onlyAlerts = this.checked; renderMxNavios(); });
   el.mxOnlyFarol.addEventListener('change', function () { mxFilters.onlyFarol = this.checked; renderMxNavios(); });
+  document.getElementById('mxClearBtn').addEventListener('click', function () {
+    mxFilters.status = 'all';
+    mxFilters.busca = '';
+    mxFilters.onlyNovas = mxFilters.onlyAlerts = mxFilters.onlyFarol = false;
+    el.mxStatusFilter.value = 'all';
+    el.mxBusca.value = '';
+    el.mxOnlyNovas.checked = el.mxOnlyAlerts.checked = el.mxOnlyFarol.checked = false;
+    renderMxNavios();
+  });
   el.mxExportBtn.addEventListener('click', mxExportCsv);
 
   // E-mail de pendências (modelo "PENDENCIAS RECORD KEEPING"): tabela com
@@ -5332,6 +5455,7 @@
   el.mxXlsxBtn.addEventListener('click', mxExportXlsx);
 
   el.mxUpdateBtn.addEventListener('click', function () {
+    document.getElementById('mxPendPanel').classList.add('hidden');
     el.mxUpdatePanel.classList.toggle('hidden');
     el.mxPreview.classList.add('hidden');
     mxPendingUpdate = null;
